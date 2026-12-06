@@ -1,0 +1,92 @@
+.login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 20px 28px;
+  text-align: center;
+}
+
+.login h2 {
+  font-size: 18px;
+}
+
+.login__avatares {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.login__avatar {
+  width: 100px;
+  min-height: 112px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--papel);
+  border: 2px solid var(--borda);
+  border-radius: 12px;
+}
+
+.login__avatar[aria-pressed="true"] {
+  background: var(--musgo);
+  box-shadow: 0 0 0 3px var(--borda);
+}
+
+.login__avatar img {
+  width: 64px;
+  height: 64px;
+}
+
+.login__casa {
+  position: relative;
+  width: min(320px, 100%);
+  border: 3px solid var(--borda);
+  border-radius: 12px;
+  overflow: hidden;
+  line-height: 0;
+}
+
+.login__casa img {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* luz que acende na porta enquanto a chave é conferida */
+.login__luz {
+  position: absolute;
+  left: 35%;
+  top: 40%;
+  width: 19%;
+  height: 21%;
+  background: radial-gradient(circle, #ffe9a8 0%, rgba(255, 233, 168, 0) 70%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.login__casa--abrindo .login__luz {
+  opacity: 1;
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(280px, 100%);
+}
+
+.login__form .campo {
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login__luz {
+    transition: none;
+  }
+}

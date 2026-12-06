@@ -1,0 +1,49 @@
+.porta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 24px 20px;
+}
+
+.porta__lateral {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.porta__avatar {
+  width: 200px;
+  height: 200px;
+  max-width: 100%;
+}
+
+.porta__status {
+  width: 100%;
+  text-align: center;
+}
+
+.porta__conteudo {
+  flex: 999 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.porta__conteudo h1 {
+  font-size: 38px;
+}
+
+.porta__frase {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 19px;
+}
+
+.porta__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

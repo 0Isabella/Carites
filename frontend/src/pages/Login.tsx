@@ -1,29 +1,40 @@
-
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { usuarios } from "../config/usuarios";
+import Janela from "../components/Janela";
+import "../styles/login.css";
 
-function Login() {
-  const [usuarioSelecionado, setUsuarioSelecionado] = useState(
-    usuarios[0].id
-  );
+interface LoginProps {
+  aviso?: string;
+}
+
+function Login({ aviso = "" }: LoginProps) {
+  const [usuarioId, setUsuarioId] = useState<string | null>(null);
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
+  const [mensagem, setMensagem] = useState(aviso);
   const [carregando, setCarregando] = useState(false);
 
-  async function entrar() {
-    setErro("");
-    setCarregando(true);
+  const usuario = usuarios.find((u) => u.id === usuarioId);
 
-    const usuario = usuarios.find(
-      (u) => u.id === usuarioSelecionado
-    );
+  function escolher(id: string) {
+    setUsuarioId(id);
+    setSenha("");
+    setErro("");
+    setMensagem("");
+  }
+
+  async function entrar(evento: FormEvent) {
+    evento.preventDefault();
 
     if (!usuario) {
-      setErro("Selecione um perfil.");
-      setCarregando(false);
       return;
     }
+
+    setErro("");
+    setMensagem("");
+    setCarregando(true);
 
     const { error } = await supabase.auth.signInWithPassword({
       email: usuario.email,
@@ -31,57 +42,115 @@ function Login() {
     });
 
     if (error) {
-      setErro("Não foi possível entrar. Confira sua senha.");
+      setErro("não foi possível entrar. confira sua chave.");
+      setCarregando(false);
+    }
+  }
+
+  async function esqueciAChave() {
+    if (!usuario) {
+      setErro("clique no seu avatar primeiro.");
+      return;
     }
 
+    setErro("");
+    setCarregando(true);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(usuario.email, {
+      redirectTo: window.location.origin,
+    });
+
     setCarregando(false);
+
+    if (error) {
+      setErro("não foi possível enviar o link agora. tente de novo em alguns minutos.");
+      return;
+    }
+
+    setMensagem(
+      `mandamos um link para o e-mail da ${usuario.nome}. abra o link para criar uma chave nova.`,
+    );
   }
 
   return (
-    <main>
-      <h1>Cárites</h1>
-      <p>Escolha seu cantinho para entrar</p>
+    <Janela titulo="cárites / entrada" largura="estreita">
+      <div className="login">
+        <h1>Cárites</h1>
+        <h2>quem está chegando?</h2>
 
-      <div>
-        {usuarios.map((usuario) => (
-          <button
-            key={usuario.id}
-            type="button"
-            onClick={() => setUsuarioSelecionado(usuario.id)}
-            aria-pressed={usuarioSelecionado === usuario.id}
-          >
-            <img
-              src={usuario.avatar}
-              alt=""
-              width="80"
-              height="80"
+        <div className="login__avatares">
+          {usuarios.map((u) => (
+            <button
+              key={u.id}
+              type="button"
+              className="login__avatar"
+              onClick={() => escolher(u.id)}
+              aria-pressed={usuarioId === u.id}
+            >
+              <img
+                src={u.avatar}
+                alt=""
+                width="64"
+                height="64"
+                className="avatar-redondo"
+              />
+              <span>{u.nome}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className={`login__casa ${carregando ? "login__casa--abrindo" : ""}`}>
+          <img
+            src="/comodos/casa.jpg"
+            alt="A casa do Cárites: uma cabana de pedra e madeira com porta dupla, cercada de plantas"
+          />
+          <span className="login__luz" aria-hidden="true" />
+        </div>
+
+        {usuario ? (
+          <form className="login__form" onSubmit={entrar}>
+            <label htmlFor="senha">oi, {usuario.nome}! qual é a sua chave?</label>
+            <input
+              id="senha"
+              type="password"
+              className="campo"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              autoComplete="current-password"
             />
-            <span>{usuario.nome}</span>
-          </button>
-        ))}
+            <button
+              type="submit"
+              className="botao"
+              disabled={carregando || !senha}
+            >
+              {carregando ? "abrindo..." : "abrir a porta"}
+            </button>
+          </form>
+        ) : (
+          <p>clique no seu avatar</p>
+        )}
+
+        <button
+          type="button"
+          className="botao-link"
+          onClick={esqueciAChave}
+          disabled={carregando}
+        >
+          esqueceu a chave?
+        </button>
+
+        {erro && (
+          <p role="alert" className="alerta">
+            {erro}
+          </p>
+        )}
+        {mensagem && (
+          <p role="status" className="alerta">
+            {mensagem}
+          </p>
+        )}
       </div>
-
-      <div>
-        <label htmlFor="senha">Sua chave</label>
-        <input
-          id="senha"
-          type="password"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          placeholder="Digite sua senha"
-        />
-      </div>
-
-      {erro && <p role="alert">{erro}</p>}
-
-      <button
-        type="button"
-        onClick={entrar}
-        disabled={carregando || !senha}
-      >
-        {carregando ? "Entrando..." : "Entrar"}
-      </button>
-    </main>
+    </Janela>
   );
 }
 

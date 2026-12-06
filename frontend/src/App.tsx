@@ -1,28 +1,41 @@
 import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
+import { usuarios } from "./config/usuarios";
+import Janela from "./components/Janela";
 import Login from "./pages/Login";
+import NovaSenha from "./pages/NovaSenha";
+import Sala from "./pages/Sala";
+import Quarto from "./pages/Quarto";
+import Porta from "./pages/Porta";
+
+type Tela =
+  | { nome: "sala" }
+  | { nome: "quarto" }
+  | { nome: "porta"; usuarioId: string };
 
 function App() {
   const [carregando, setCarregando] = useState(true);
-  const [autenticada, setAutenticada] = useState(false);
+  const [sessao, setSessao] = useState<Session | null>(null);
+  const [recuperando, setRecuperando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [tela, setTela] = useState<Tela>({ nome: "sala" });
 
   useEffect(() => {
-    async function verificarSessao() {
-      const { data, error } = await supabase.auth.getSession();
-
+    supabase.auth.getSession().then(({ data, error }) => {
       if (!error) {
-        setAutenticada(!!data.session);
+        setSessao(data.session);
       }
-
       setCarregando(false);
-    }
-
-    verificarSessao();
+    });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAutenticada(!!session);
+    } = supabase.auth.onAuthStateChange((evento, novaSessao) => {
+      if (evento === "PASSWORD_RECOVERY") {
+        setRecuperando(true);
+      }
+      setSessao(novaSessao);
       setCarregando(false);
     });
 
@@ -37,27 +50,85 @@ function App() {
     if (error) {
       console.error("Erro ao sair:", error.message);
     }
+    setTela({ nome: "sala" });
+  }
+
+  async function senhaTrocada() {
+    await supabase.auth.signOut();
+    setRecuperando(false);
+    setTela({ nome: "sala" });
+    setAviso("chave nova salva! entre com ela.");
   }
 
   if (carregando) {
-    return <p>Preparando o Cárites...</p>;
+    return (
+      <Janela titulo="cárites" largura="estreita">
+        <div className="janela__corpo">
+          <p role="status">preparando o cárites...</p>
+        </div>
+      </Janela>
+    );
   }
 
-  if (!autenticada) {
-    return <Login />;
+  if (recuperando) {
+    return <NovaSenha aoConcluir={senhaTrocada} />;
+  }
+
+  if (!sessao) {
+    return <Login aviso={aviso} />;
+  }
+
+  const eu = usuarios.find(
+    (u) => u.email.toLowerCase() === sessao.user.email?.toLowerCase(),
+  );
+
+  if (!eu) {
+    return (
+      <Janela titulo="cárites" largura="estreita">
+        <div className="janela__corpo">
+          <p role="alert">Esta conta não está na lista da casa.</p>
+          <button type="button" className="botao" onClick={sair}>
+            sair
+          </button>
+        </div>
+      </Janela>
+    );
+  }
+
+  if (tela.nome === "quarto") {
+    return (
+      <Quarto
+        eu={eu}
+        irParaSala={() => setTela({ nome: "sala" })}
+        irParaPorta={() => setTela({ nome: "porta", usuarioId: eu.id })}
+        sair={sair}
+      />
+    );
+  }
+
+  if (tela.nome === "porta") {
+    const dona = usuarios.find((u) => u.id === tela.usuarioId);
+
+    if (dona) {
+      return (
+        <Porta
+          dona={dona}
+          ehMinha={dona.id === eu.id}
+          voltar={() =>
+            setTela(dona.id === eu.id ? { nome: "quarto" } : { nome: "sala" })
+          }
+        />
+      );
+    }
   }
 
   return (
-    <main>
-      <h1>Cárites</h1>
-      <h2>Bem-vinda à sala compartilhada!</h2>
-
-      <p>Você está conectada.</p>
-
-      <button onClick={sair}>
-        Sair
-      </button>
-    </main>
+    <Sala
+      eu={eu}
+      irParaQuarto={() => setTela({ nome: "quarto" })}
+      irParaPorta={(usuarioId) => setTela({ nome: "porta", usuarioId })}
+      sair={sair}
+    />
   );
 }
 
