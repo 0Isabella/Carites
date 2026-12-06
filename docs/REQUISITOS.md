@@ -42,7 +42,7 @@ Após realizar o login, o usuário será direcionada à sala compartilhada.
 
 A partir da sala, poderá acessar o próprio quarto e as portas de visita das outras duas participantes. Dentro do quarto privado, haverá uma opção para retornar à sala.
 
-Na tela de entrada, o usuário poderá escolher seu avatar selecionar "esqueceu a chave?" e cadastrar uma nova senha.
+Na tela de entrada, o usuário poderá escolher seu avatar e selecionar "esqueceu a chave?". O sistema enviará um link de recuperação para o e-mail vinculado à conta selecionada. Após acessar o link recebido, o usuário será direcionado de volta ao Cárites para cadastrar e confirmar uma nova senha.
 
 ## 3. Requisitos funcionais
 
@@ -54,7 +54,7 @@ Na tela de entrada, o usuário poderá escolher seu avatar selecionar "esqueceu 
 -   **RF04:** O sistema deverá identificar o usuário autenticada e direcioná-la à sala compartilhada após o login.
 -   **RF05:** O sistema deverá permitir que cada usuário acesse seu próprio quarto privado.
 -   **RF06:** O sistema deverá impedir que um usuário visualize ou altere os conteúdos privados dos quartos das demais participantes.
--   **RF07:** O sistema deverá permitir que o usuário cadastre uma nova senha pela tela de entrada, após escolher seu avatar, sem uso de e-mail.
+-   **RF07:** O  sistema deverá permitir a recuperação da senha por meio de um link de autorização enviado ao e-mail vinculado à conta. A nova senha somente poderá ser cadastrada após a confirmação pelo link recebido.
 
 ### 3.2 Sala compartilhada
 
@@ -181,6 +181,26 @@ Opcionalmente, o usuário poderá adicionar o nome do autor ou artista, uma capa
 
 Quando uma mídia for adicionada por meio de uma indicação de outra amiga, o sistema deverá identificar automaticamente quem realizou a indicação.
 
-### 5.5 Troca de senha
+### **5.5 Recuperação de senha**
 
-A alteração de senha será realizada por meio de um fluxo de recuperação de senha disponível na tela de login. O usuário escolherá seu avatar, selecionará "esqueceu a chave?" e informará a nova senha duas vezes. Depois, voltará à entrada para fazer login.
+A recuperação de senha será realizada por meio de um fluxo de
+autorização por e-mail, acessível pela tela de entrada.
+
+O processo deverá seguir as seguintes etapas:
+
+1. O usuário escolherá seu avatar e selecionará "esqueceu a chave?".
+
+2. O sistema identificará o e-mail vinculado à conta selecionada e
+   solicitará ao Supabase o envio de um link de recuperação.
+
+3. O site exibirá uma mensagem informando que o link foi enviado e
+   que a alteração da senha ainda depende da autorização pelo e-mail.
+
+4. Ao acessar o link recebido, o usuário retornará ao Cárites e
+   encontrará a tela para cadastrar e confirmar uma nova senha.
+
+5. Após confirmar a nova senha, o Supabase realizará a atualização
+   da credencial e o usuário poderá voltar à tela de entrada.
+
+A recuperação deverá utilizar o mecanismo de autenticação e
+recuperação de senha oferecido pelo Supabase.

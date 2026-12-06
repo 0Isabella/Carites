@@ -188,11 +188,22 @@ create table indicacoes (
 ### 4.1 Quem é participante
 
 ```sql
-create function eh_participante() returns boolean
-language sql stable security definer set search_path = public
+create or replace function eh_participante()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
 as $$
-  select exists (select 1 from perfis where id = auth.uid());
+  select exists (
+    select 1
+    from public.perfis
+    where id = auth.uid()
+  );
 $$;
+
+revoke all on function eh_participante() from public;
+grant execute on function eh_participante() to authenticated;
 ```
 
 ### 4.2 Ativar RLS e definir colunas permitidas

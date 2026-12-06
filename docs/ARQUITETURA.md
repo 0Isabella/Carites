@@ -193,9 +193,55 @@ A tabela `perfis` contém apenas o que pode aparecer na porta. Conteúdo privado
 
 ## 7. Autenticação
 
-- Três contas criadas manualmente, com novos cadastros desativados.
-- Na entrada, a usuária escolhe o avatar e digita a senha. O e-mail correspondente vem de `config/usuarias.ts` e fica visível no código do site.
-- Após o login, mostra a sala.
+Três contas criadas manualmente no Supabase Authentication.
+
+Novos cadastros desativados.
+
+Cada conta possui um e-mail vinculado, utilizado no login e na recuperação de senha.
+
+Na entrada, a usuária escolhe seu avatar e informa a senha.
+
+O e-mail correspondente ao avatar é identificado pela configuração config/usuarias.ts.
+
+Após o login, a usuária é direcionada à sala compartilhada.
+
+## 7.1 Recuperação de senha
+
+A recuperação será realizada pelo mecanismo nativo do Supabase Auth, com autorização por e-mail.
+
+Fluxo:
+
+Na tela de entrada, a usuária escolhe seu avatar e clica em "esqueceu a chave?".
+
+O sistema identifica o e-mail associado ao avatar.
+
+O front-end chama supabase.auth.resetPasswordForEmail(), solicitando o envio do link de recuperação.
+
+O site informa que o link foi enviado e que a alteração ainda depende da autorização pelo e-mail.
+
+Ao clicar no link, a usuária retorna ao Cárites por meio de uma URL de redirecionamento previamente autorizada no Supabase.
+
+O sistema identifica a sessão de recuperação e apresenta a tela para cadastrar e confirmar a nova senha.
+
+O front-end chama supabase.auth.updateUser({ password }) para atualizar a senha.
+
+Após a conclusão, a usuária retorna à tela de entrada.
+
+A tela de cadastro da nova senha somente deverá ser apresentada depois que o link de recuperação tiver sido validado pelo Supabase.
+
+7.2 Configuração necessária
+
+Configurar a URL de redirecionamento do Cárites nas configurações de Authentication do Supabase.
+
+Utilizar a função resetPasswordForEmail() para solicitar o e-mail de recuperação.
+
+Utilizar updateUser() somente após a validação do link.
+
+Manter os e-mails associados aos avatares na configuração do projeto.
+
+A recuperação não exige a criação de tabelas adicionais nem o uso de uma Edge Function.
+
+A chave service_role não deverá ser utilizada no front-end.
 
 ### Troca de senha
 
