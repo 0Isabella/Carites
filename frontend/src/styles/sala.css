@@ -100,3 +100,217 @@
   background: var(--folha);
   border-radius: 8px;
 }
+
+
+.mural__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.mural__formulario textarea {
+  width: 100%;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--folha);
+  color: var(--texto);
+  font: inherit;
+}
+
+.mural__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nota__rodape {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nota__acoes {
+  display: flex;
+  gap: 12px;
+}
+
+.nota__acoes button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+
+.calendario__topo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.calendario__navegacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-transform: capitalize;
+}
+
+.calendario__navegacao button {
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 5px 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.calendario__dia {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.calendario__dia--selecionado {
+  outline: 2px solid var(--borda);
+  outline-offset: -2px;
+}
+
+.calendario__dia--evento {
+  font-weight: 700;
+}
+
+.calendario__indicador {
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  background: var(--borda);
+}
+
+.calendario__eventos,
+.calendario__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.calendario__eventos h3,
+.calendario__formulario h3 {
+  margin-bottom: 4px;
+}
+
+.evento {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--folha);
+}
+
+.evento__acoes,
+.calendario__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.evento__acoes button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.calendario__formulario input {
+  width: 100%;
+  padding: 9px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--folha);
+  color: var(--texto);
+  font: inherit;
+}
+
+
+.recordacoes__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.recordacao {
+  padding: 14px;
+  border-bottom: 1px dashed var(--borda);
+}
+
+.recordacao__fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.recordacao__fotos img {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.recordacao__acoes,
+.recordacao__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.recordacao__acoes button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.recordacao__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.recordacao__formulario input:not([type="file"]),
+.recordacao__formulario textarea {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--folha);
+  color: var(--texto);
+  font: inherit;
+}
+
+.recordacao__formulario textarea {
+  resize: vertical;
+}
