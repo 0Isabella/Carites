@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import Janela from "../components/Janela";
+import { lerQuartoPublico, type QuartoPublico } from "../lib/dadosQuarto";
 import type { Usuario } from "../config/usuarios";
 import "../styles/porta.css";
 
@@ -9,6 +11,28 @@ interface PortaProps {
 }
 
 function Porta({ dona, ehMinha, voltar }: PortaProps) {
+  const [info, setInfo] = useState<QuartoPublico>({});
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+    setCarregando(true);
+    lerQuartoPublico(dona.nome).then(({ dados, erro }) => {
+      if (!ativo) return;
+      setInfo(dados);
+      setErro(erro ? "não consegui abrir a porta agora." : "");
+      setCarregando(false);
+    });
+    return () => {
+      ativo = false;
+    };
+  }, [dona.nome]);
+
+  const comidas = (info.comidas ?? "").split(",").map((c) => c.trim()).filter(Boolean);
+  const desejos = (info.desejos ?? "").split("\n").map((d) => d.trim()).filter(Boolean);
+  const vazio = <span className="texto-pequeno">ainda não preencheu</span>;
+
   return (
     <Janela
       titulo="cárites / porta de visita"
@@ -28,32 +52,38 @@ function Porta({ dona, ehMinha, voltar }: PortaProps) {
             height="200"
             className="avatar-redondo porta__avatar"
           />
-          <p className="cartao porta__status">status: [recadinho]</p>
+          <p className="cartao porta__status">status: {info.status ?? "—"}</p>
         </div>
 
         <div className="porta__conteudo">
           <h1>porta da {dona.nome}</h1>
-          <p className="porta__frase">"[frase de boas-vindas]"</p>
+          {info.frase && <p className="porta__frase">“{info.frase}”</p>}
+          {carregando && <p role="status">abrindo a porta...</p>}
+          {erro && <p role="alert">{erro}</p>}
 
-          {/* Conteúdo de exemplo: será trocado pelos dados do perfil. */}
           <section className="cartao cartao--verde" aria-labelledby="sobre">
             <h2 id="sobre">sobre mim</h2>
             <div>
               <strong>música do momento</strong>
               <br />
-              [música - artista]
+              {info.musica || vazio}
             </div>
             <div>
               <strong>comidas favoritas</strong>
               <br />
-              [comida], [comida]
+              {comidas.length > 0 ? comidas.join(", ") : vazio}
             </div>
             <div>
               <strong>lista de desejos</strong>
               <br />
-              [desejo 1]
-              <br />
-              [desejo 2]
+              {desejos.length > 0
+                ? desejos.map((d, i) => (
+                    <span key={i}>
+                      {d}
+                      <br />
+                    </span>
+                  ))
+                : vazio}
             </div>
           </section>
 

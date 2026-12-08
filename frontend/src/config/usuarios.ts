@@ -19,13 +19,13 @@ export const usuarios: Usuario[] = [
     nome: "Nyx",
     email: "nyxregina@gmail.com",
     avatar: "/avatares/avatar_nyx.jpg",
-    quarto: "/comodos/quartoNyx.jpeg",
+    quarto: "/comodos/quarto-nyx.png",
   },
   {
     id: "moony",
     nome: "Moony",
     email: "stelaoliveira1313@gmail.com",
     avatar: "/avatares/avatar_moony.jpg",
-    quarto: "/comodos/quartoMoony.jpg",
+    quarto: "/comodos/quarto-moony.png",
   },
 ];

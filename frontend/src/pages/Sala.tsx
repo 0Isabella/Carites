@@ -49,6 +49,12 @@ interface Recordacao {
 
 const diasDaSemana = ["D", "S", "T", "Q", "Q", "S", "S"];
 
+// toISOString() usa UTC: à noite no Brasil ela já devolveria "amanhã".
+function dataLocalHoje() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function Sala({ eu, irParaQuarto, irParaPorta, sair }: SalaProps) {
   const hoje = new Date();
 
@@ -97,7 +103,7 @@ function Sala({ eu, irParaQuarto, irParaPorta, sair }: SalaProps) {
   const [tituloRecordacao, setTituloRecordacao] = useState("");
   const [textoRecordacao, setTextoRecordacao] = useState("");
   const [dataRecordacao, setDataRecordacao] = useState(
-    new Date().toISOString().slice(0, 10)
+    dataLocalHoje()
   );
   const [fotosSelecionadas, setFotosSelecionadas] = useState<File[]>([]);
   const [salvandoRecordacao, setSalvandoRecordacao] = useState(false);
@@ -498,8 +504,12 @@ async function salvarRecordacao() {
         continue;
       }
 
+      // O Storage recusa chaves com acento/espaço; usa só a extensão do original.
+      const extensao = (foto.name.split(".").pop() ?? "jpg")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "") || "jpg";
       const caminho =
-        `${usuarioId}/${idRecordacao}/${crypto.randomUUID()}-${foto.name}`;
+        `${usuarioId}/${idRecordacao}/${crypto.randomUUID()}.${extensao}`;
 
       const { error: erroUpload } = await supabase.storage
         .from("recordacoes")
@@ -530,7 +540,7 @@ async function salvarRecordacao() {
 
     setTituloRecordacao("");
     setTextoRecordacao("");
-    setDataRecordacao(new Date().toISOString().slice(0, 10));
+    setDataRecordacao(dataLocalHoje());
     setFotosSelecionadas([]);
     setRecordacaoEmEdicao(null);
     setFormularioRecordacaoAberto(false);
@@ -631,7 +641,7 @@ function editarRecordacao(recordacao: Recordacao) {
     setRecordacaoEmEdicao(null);
     setTituloRecordacao("");
     setTextoRecordacao("");
-    setDataRecordacao(new Date().toISOString().slice(0, 10));
+    setDataRecordacao(dataLocalHoje());
     setFotosSelecionadas([]);
     setErroRecordacoes("");
     setFormularioRecordacaoAberto(true);
