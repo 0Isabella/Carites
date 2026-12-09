@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import Janela from "../components/Janela";
+import SalaCena from "../components/SalaCena";
 import { usuarios } from "../config/usuarios";
 import type { Usuario } from "../config/usuarios";
 import { supabase } from "../lib/supabase";
@@ -654,41 +654,7 @@ function editarRecordacao(recordacao: Recordacao) {
     setErroMural("");
   }
 
-  return (
-    <Janela
-      titulo="cárites / sala"
-      acoes={
-        <>
-          <button type="button" className="botao-borda" onClick={irParaQuarto}>
-            meu quarto
-          </button>
-
-          {amigas.map((amiga) => (
-            <button
-              key={amiga.id}
-              type="button"
-              className="botao-borda"
-              onClick={() => irParaPorta(amiga.id)}
-            >
-              porta da {amiga.nome}
-            </button>
-          ))}
-
-          <button type="button" className="botao-borda" onClick={sair}>
-            sair
-          </button>
-        </>
-      }
-    >
-      <img
-        className="capa capa--sala"
-        src="/comodos/sala.jpg"
-        alt="A sala da casa: sofá vermelho, lareira acesa e uma mesa redonda com chá"
-      />
-
-      <div className="janela__corpo">
-        <h1>nossa sala</h1>
-
+  const secaoMural = (
         <section className="cartao cartao--verde" aria-labelledby="mural">
           <h2 id="mural">mural</h2>
 
@@ -782,9 +748,9 @@ function editarRecordacao(recordacao: Recordacao) {
             {erroMural && <p role="alert">{erroMural}</p>}
           </form>
         </section>
+  );
 
-        <div className="sala__duas-colunas">
-          
+  const secaoCalendario = (
 <section className="cartao cartao--calendario" aria-labelledby="calendario">
   <div className="calendario__topo">
     <h2 id="calendario">calendário</h2>
@@ -965,8 +931,9 @@ function editarRecordacao(recordacao: Recordacao) {
       </button>
     )}
   </section>
+  );
 
-         
+  const secaoRecordacoes = (
   <section className="cartao cartao--papel" aria-labelledby="recordacoes">
     <h2 id="recordacoes">livro de recordações</h2>
       {carregandoRecordacoes ? (
@@ -1113,9 +1080,19 @@ function editarRecordacao(recordacao: Recordacao) {
         </button>
       )}
           </section>
-        </div>
-      </div>
-    </Janela>
+  );
+
+  return (
+    <SalaCena
+      eu={eu}
+      amigas={amigas}
+      irParaQuarto={irParaQuarto}
+      irParaPorta={irParaPorta}
+      sair={sair}
+      mural={secaoMural}
+      calendario={secaoCalendario}
+      recordacoes={secaoRecordacoes}
+    />
   );
 }
 

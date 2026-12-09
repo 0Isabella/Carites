@@ -1,35 +1,24 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { DadosQuartoProvider, useDado, useEstadoDados } from "../lib/dadosQuarto";
-import { PROPORCAO_PADRAO, layoutPadraoDe, type Area, type IdAcao, type Layout } from "../config/quartos";
-import Painel, { TITULOS, type Destino, type IdObjeto } from "./PaineisQuarto";
+import { PROPORCAO_PADRAO, cenarioDe, layoutPadraoDe, type Area, type IdAcao, type Layout } from "../config/quartos";
+import Painel, { tituloDe, type Destino, type IdObjeto } from "./PaineisQuarto";
+import PetLayer from "./PetLayer";
 import "../styles/lisa-room.css";
 
 export type { Destino };
 
 interface Objeto {
   id: IdAcao;
-  nome: string;
   abaixo?: boolean;
 }
 
 // A ordem importa: o que vem depois fica por cima (ex.: o pato fica sobre a cama).
+// Os nomes de cada objeto vêm do cenário do quarto (config/quartos.ts).
 const OBJETOS: Objeto[] = [
-  { id: "todo", nome: "to-do list" },
-  { id: "sobre", nome: "sobre mim" },
-  { id: "janela", nome: "janela das estrelas" },
-  { id: "planner", nome: "planner" },
-  { id: "diario", nome: "diário de mídia" },
-  { id: "status", nome: "cama · status" },
-  { id: "telescopio", nome: "telescópio" },
-  { id: "pato", nome: "patinho" },
-  { id: "bichinhos", nome: "bichinhos" },
-  { id: "correio", nome: "caixa de correio" },
-  { id: "notas", nome: "bloco de notas" },
-  { id: "musica", nome: "música" },
-  { id: "porta", nome: "porta" },
-  { id: "abajur", nome: "abajur · luz do quarto" },
-  { id: "teto", nome: "mobile de estrelas", abaixo: true },
+  { id: "todo" }, { id: "sobre" }, { id: "janela" }, { id: "planner" }, { id: "diario" },
+  { id: "status" }, { id: "telescopio" }, { id: "pato" }, { id: "bichinhos" }, { id: "correio" },
+  { id: "notas" }, { id: "musica" }, { id: "computador" }, { id: "porta" }, { id: "abajur" }, { id: "teto", abaixo: true },
 ];
 
 const MIN = 0.02;
@@ -63,6 +52,8 @@ interface LisaRoomProps {
   nome?: string;
   imagem: string;
   imagemReserva?: string;
+  /** Identidade visual do cômodo; independente do UUID usado para salvar os dados. */
+  cenarioId?: "lisa" | "moony" | "nyx";
   aoNavegar?: (destino: Destino) => void;
 }
 
@@ -82,7 +73,13 @@ const TEXTO_ESTADO = {
   offline: "sem conta: salvo só neste navegador",
 } as const;
 
-function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = () => {} }: LisaRoomProps) {
+function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, aoNavegar = () => {} }: LisaRoomProps) {
+  const identidade = cenarioId ?? usuarioId;
+  const cenario = cenarioDe(identidade);
+  const objetosAtivos = OBJETOS.filter((o) =>
+    (identidade === "lisa" ? o.id !== "musica" : o.id !== "computador") && o.id !== "pato" && o.id !== "bichinhos",
+  );
+  const nomeDe = (id: IdAcao) => cenario.nomes[id];
   const { estado, carregado } = useEstadoDados();
   const [aberto, setAberto] = useState<IdObjeto | null>(null);
   const [src, setSrc] = useState(imagem);
@@ -90,7 +87,10 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
   const [luzApagada, setLuzApagada] = useDado("luz-apagada", false);
   const [status] = useDado("status", "estudando");
   const [frase, setFrase] = useDado("frase", "");
-  const [layoutSalvo, setLayoutSalvo] = useDado<Partial<Layout>>("layout", {});
+  const chaveLayout = identidade === "lisa" ? "layout" : `layout-${identidade}-v2`;
+  const [layoutSalvo, setLayoutSalvo] = useDado<Partial<Layout>>(chaveLayout, {});
+  const [camadas, setCamadas] = useDado<IdAcao[]>(`camadas-${identidade}`, objetosAtivos.filter((o) => !o.abaixo).map((o) => o.id));
+  const [areaSelecionada, setAreaSelecionada] = useState<IdAcao | null>(null);
   const [rascunho, setRascunho] = useState<Partial<Layout> | null>(null);
   const [editando, setEditando] = useState(false);
   const [editandoFrase, setEditandoFrase] = useState(false);
@@ -106,8 +106,12 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
   const idEfeito = useRef(0);
   const arrasto = useRef<Arrasto | null>(null);
 
-  const padrao = layoutPadraoDe(usuarioId);
+  const padrao = layoutPadraoDe(identidade);
   const layout = (id: IdAcao): Area => (rascunho ?? layoutSalvo)[id] ?? padrao[id];
+  const camadasAtuais = [
+    ...camadas.filter((id) => objetosAtivos.some((o) => o.id === id && !o.abaixo)),
+    ...objetosAtivos.filter((o) => !o.abaixo && !camadas.includes(o.id)).map((o) => o.id),
+  ];
 
   useEffect(() => setSrc(imagem), [imagem]);
 
@@ -175,14 +179,14 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
   function clicar(id: IdAcao, elemento: HTMLElement) {
     switch (id) {
       case "pato":
-        setBalao("quack!");
-        soltar(id, "🫧", 3);
+        setBalao(cenario.pato.fala);
+        soltar(id, cenario.pato.efeito, 3);
         break;
       case "bichinhos":
-        soltar(id, "♥", 5);
+        soltar(id, cenario.bichinhos.efeito, 5);
         break;
       case "teto":
-        soltar(id, "✦", 8);
+        soltar(id, cenario.teto.efeito, 8);
         break;
       case "abajur":
         setLuzApagada((v) => !v);
@@ -210,6 +214,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
   // ---------- ajuste das áreas clicáveis ----------
   function comecar(e: PointerEvent<HTMLDivElement>, id: IdAcao) {
     e.preventDefault();
+    setAreaSelecionada(id);
     e.currentTarget.setPointerCapture(e.pointerId);
     const modo = (e.target as HTMLElement).dataset.alca ? "tamanho" : "mover";
     arrasto.current = { id, modo, x0: e.clientX, y0: e.clientY, area0: layout(id) };
@@ -232,6 +237,22 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
     if (rascunho) setLayoutSalvo(rascunho);
     setRascunho(null);
   }
+  function moverCamada(direcao: -1 | 1) {
+    if (!areaSelecionada) return;
+    setCamadas((atuais) => {
+      const ordem = [
+        ...atuais.filter((id) => objetosAtivos.some((o) => o.id === id && !o.abaixo)),
+        ...objetosAtivos.filter((o) => !o.abaixo && !atuais.includes(o.id)).map((o) => o.id),
+      ];
+      const de = ordem.indexOf(areaSelecionada);
+      const para = Math.max(0, Math.min(ordem.length - 1, de + direcao));
+      if (de < 0 || de === para) return atuais;
+      const [item] = ordem.splice(de, 1);
+      ordem.splice(para, 0, item);
+      return ordem;
+    });
+  }
+
   function teclaArea(e: KeyboardEvent<HTMLDivElement>, id: IdAcao) {
     const passo = e.shiftKey ? 0.02 : 0.004;
     const d: Record<string, [number, number]> = {
@@ -251,7 +272,15 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
   }
 
   return (
-    <main className="lr-tela" ref={tela} aria-label={`Quarto de ${nome}`}>
+    <main
+      className="lr-tela"
+      ref={tela}
+      aria-label={`Quarto de ${nome}`}
+      style={{
+        ["--lr-destaque" as string]: cenario.cores.destaque,
+        ["--lr-fundo" as string]: cenario.cores.fundo,
+      }}
+    >
       <img className="lr-borrao" src={src} alt="" aria-hidden="true" />
 
       <div
@@ -273,27 +302,43 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
           }}
         />
 
-        <div className={`lr-escuro ${luzApagada ? "lr-escuro--ligado" : ""}`} aria-hidden="true" />
+        <div
+          className={`lr-escuro ${luzApagada ? "lr-escuro--ligado" : ""}`}
+          aria-hidden="true"
+          style={{
+            // Todos os quartos usam a mesma lógica visual da Lisa:
+            // uma única luz radial suave, centrada no objeto abajur/castiçal.
+            // Não há focos extras nas velas nem manchas espalhadas pelo cenário.
+            background: `radial-gradient(circle at ${pct(layout("abajur").x + layout("abajur").w / 2)} ${pct(layout("abajur").y + layout("abajur").h / 2)}, ${cenario.cores.luz} 0, ${cenario.cores.escuro}b8 24%, ${cenario.cores.escuro}e0 100%)`,
+          }}
+        />
 
-        {OBJETOS.map((o) => {
+        {[...objetosAtivos].sort((a, b) => {
+          if (a.abaixo) return -1;
+          if (b.abaixo) return 1;
+          return camadasAtuais.indexOf(a.id) - camadasAtuais.indexOf(b.id);
+        }).map((o) => {
           const a = layout(o.id);
-          const estilo = { left: pct(a.x), top: pct(a.y), width: pct(a.w), height: pct(a.h) };
+          const estilo = {
+            left: pct(a.x), top: pct(a.y), width: pct(a.w), height: pct(a.h),
+            zIndex: o.abaixo ? 1 : Math.max(2, camadasAtuais.indexOf(o.id) + 2),
+          };
           if (editando) {
             return (
               <div
                 key={o.id}
-                className="lr-area-edicao"
+                className={`lr-area-edicao ${areaSelecionada === o.id ? "lr-area-edicao--selecionada" : ""}`}
                 style={estilo}
                 tabIndex={0}
                 role="group"
-                aria-label={`área ${o.nome}: setas movem, Alt + setas mudam o tamanho`}
+                aria-label={`área ${nomeDe(o.id)}: setas movem, Alt + setas mudam o tamanho`}
                 onPointerDown={(e) => comecar(e, o.id)}
                 onPointerMove={arrastar}
                 onPointerUp={soltarArrasto}
                 onPointerCancel={soltarArrasto}
                 onKeyDown={(e) => teclaArea(e, o.id)}
               >
-                <span className="lr-area-nome">{o.nome}</span>
+                <span className="lr-area-nome">{nomeDe(o.id)}</span>
                 <span className="lr-alca" data-alca="1" aria-hidden="true" />
               </div>
             );
@@ -302,11 +347,11 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
             <button
               key={o.id}
               className={`lr-objeto ${o.abaixo ? "lr-objeto--abaixo" : ""}`}
-              aria-label={o.id === "abajur" ? (luzApagada ? "acender a luz do quarto" : "apagar a luz do quarto") : o.nome}
+              aria-label={o.id === "abajur" ? (luzApagada ? "acender a luz do quarto" : "apagar a luz do quarto") : nomeDe(o.id)}
               onClick={(e) => clicar(o.id, e.currentTarget)}
               style={estilo}
             >
-              <span className="lr-rotulo">{o.nome}</span>
+              <span className="lr-rotulo">{nomeDe(o.id)}</span>
               {o.id === "correio" && naoLidas > 0 && (
                 <span className="lr-aviso" role="status" aria-label={`${naoLidas} cartinha(s) nova(s)`}>
                   {naoLidas}
@@ -315,6 +360,21 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
             </button>
           );
         })}
+
+        <PetLayer room={identidade === "lisa" ? "lisa" : identidade === "moony" ? "moony" : "nyx"} pets={
+          identidade === "lisa" ? [
+            { id: "raposa", initial: "raposinha", label: "raposa de pelúcia", x: 35.0, y: 62.5, w: 7.5, h: 9 },
+            { id: "pato", initial: "patinho", label: "pato de pelúcia", x: 58.0, y: 62.5, w: 7.5, h: 9 },
+          ] : identidade === "moony" ? [
+            { id: "bangue-la", initial: "Banguela", label: "Banguela · dragão do balanço", x: 52.5, y: 59.5, w: 9, h: 13 },
+            { id: "dragao-estante", initial: "dragão da estante", label: "dragão da estante", x: 6.5, y: 72.5, w: 8, h: 9 },
+            { id: "dragao-cama", initial: "dragão da cama", label: "dragão da cama", x: 81.0, y: 64.0, w: 16, h: 14 },
+          ] : [
+            { id: "cogumelo", initial: "amiguinho cogumelo", label: "amiguinho cogumelo", x: 25.0, y: 64.0, w: 9, h: 12 },
+            { id: "pelucia-1", initial: "pelúcia", label: "pelúcia do quarto", x: 79.0, y: 63.0, w: 9, h: 12 },
+            { id: "pelucia-2", initial: "pelúcia", label: "outra pelúcia", x: 86.0, y: 66.0, w: 8, h: 10 },
+          ]
+        } />
 
         {efeitos.map((e) => (
           <span
@@ -327,7 +387,19 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
           </span>
         ))}
 
-        {balao && <div className="lr-balao" role="status">{balao}</div>}
+        {balao && (
+          <div
+            className="lr-balao"
+            role="status"
+            style={{
+              left: pct(layout("pato").x + layout("pato").w / 2),
+              top: pct(layout("pato").y),
+              transform: "translate(-50%, -110%)",
+            }}
+          >
+            {balao}
+          </div>
+        )}
 
         <div className="lr-titulo">
           <h1>quarto da {nome}</h1>
@@ -376,6 +448,8 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
         <div className="lr-barra__grupo">
           {editando ? (
             <>
+              <button className="lr-btn lr-btn--barra" disabled={!areaSelecionada} onClick={() => moverCamada(-1)}>enviar para trás</button>
+              <button className="lr-btn lr-btn--barra" disabled={!areaSelecionada} onClick={() => moverCamada(1)}>trazer para frente</button>
               <button className="lr-btn lr-btn--barra" onClick={() => setLayoutSalvo({})}>restaurar padrão</button>
               <button className="lr-btn lr-btn--barra lr-btn--ativo" onClick={() => setEditando(false)}>pronto</button>
             </>
@@ -392,7 +466,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
 
       {editando && (
         <p className="lr-dica-edicao" role="status">
-          arraste cada caixa para o lugar certo e puxe o cantinho para mudar o tamanho. fica salvo na sua conta.
+          selecione uma caixa para ajustar a camada; arraste para mover e puxe o cantinho para redimensionar. fica salvo na sua conta.
         </p>
       )}
 
@@ -405,15 +479,17 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, aoNavegar = (
         >
           <section className="lr-painel" role="dialog" aria-modal="true" aria-labelledby="lr-titulo-painel">
             <header className="lr-painel__topo">
-              <h2 id="lr-titulo-painel">{TITULOS[aberto]}</h2>
+              <h2 id="lr-titulo-painel">{tituloDe(aberto, usuarioId)}</h2>
               <button ref={botaoFechar} className="lr-btn lr-fechar" onClick={fechar} aria-label="Fechar janela">×</button>
             </header>
             <div className="lr-painel__conteudo">
               <Painel
                 id={aberto}
+                usuarioId={usuarioId}
                 ir={ir}
                 aoMudarNaoLidas={setNaoLidas}
-                aoPedirDesejo={() => soltar("janela", "✦", 8)}
+                aoPedirDesejo={() => soltar("janela", cenario.pedido.marca, 8)}
+                iniciarEscrevendo={identidade === "lisa"}
               />
             </div>
           </section>

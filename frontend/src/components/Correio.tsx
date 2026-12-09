@@ -20,16 +20,17 @@ type Aba = "recebidas" | "favoritas" | "enviadas" | "escrever";
 
 interface CorreioProps {
   aoMudarNaoLidas?: (quantidade: number) => void;
+  iniciarEscrevendo?: boolean;
 }
 
 const dataBonita = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 
-export default function Correio({ aoMudarNaoLidas }: CorreioProps) {
+export default function Correio({ aoMudarNaoLidas, iniciarEscrevendo = false }: CorreioProps) {
   const [meuId, setMeuId] = useState<string | null>(null);
   const [perfis, setPerfis] = useState<Perfil[]>([]);
   const [cartas, setCartas] = useState<Carta[]>([]);
-  const [aba, setAba] = useState<Aba>("recebidas");
+  const [aba, setAba] = useState<Aba>(iniciarEscrevendo ? "escrever" : "recebidas");
   const [aberta, setAberta] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");

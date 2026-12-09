@@ -1,0 +1,20 @@
+/* A sala usa a base do quarto (lisa-room.css); aqui só o que é da sala. */
+.sc-tela {
+  --lr-destaque: #ffcf7a;
+  --lr-fundo: #4a2a14;
+}
+
+/* as janelas da sala carregam os cartões do site: mais largas e sem moldura dupla */
+.lr-painel--sala {
+  width: min(980px, 100%);
+  max-height: 92dvh;
+}
+.sc-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  font-size: 16px;
+}
+/* os títulos h2 dos cartões já dizem o que é; evitamos repetir o do cabeçalho */
+.sc-conteudo > section > h2:first-child { margin-top: 0; }

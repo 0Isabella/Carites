@@ -1,31 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { useDado } from "../lib/dadosQuarto";
 import Correio from "./Correio";
+import { cenarioDe, type Cenario } from "../config/quartos";
 
 export type Destino = "sala" | "minha-porta" | "sair";
 
 export type IdObjeto =
   | "todo" | "sobre" | "planner" | "diario" | "status" | "correio"
-  | "notas" | "musica" | "porta" | "janela" | "telescopio";
+  | "notas" | "musica" | "computador" | "porta" | "janela" | "telescopio";
 
 interface Props {
   id: IdObjeto;
+  usuarioId: string;
   ir: (destino: Destino) => void;
   aoMudarNaoLidas: (n: number) => void;
   aoPedirDesejo: () => void;
+  iniciarEscrevendo?: boolean;
 }
 
 export const STATUS_PADRAO = ["estudando", "com saudade", "quero fofocar", "descansando", "criando"];
-
-const CONSTELACOES = [
-  { nome: "Cruzeiro do Sul", fato: "É a menor das 88 constelações, aponta para o polo sul celeste e está na bandeira do Brasil." },
-  { nome: "Órion", fato: "As Três Marias formam o cinturão do caçador. No Brasil, ela aparece à noite no verão." },
-  { nome: "Escorpião", fato: "Seu coração é Antares, uma estrela supergigante vermelha, bem visível nas noites de inverno." },
-  { nome: "Cão Maior", fato: "Abriga Sirius, a estrela mais brilhante do céu noturno." },
-  { nome: "Touro", fato: "Nele fica o aglomerado das Plêiades, também chamado de Sete Irmãs." },
-  { nome: "Lira", fato: "Tem Vega, uma das estrelas mais brilhantes do céu, e é uma constelação pequena em forma de harpa." },
-  { nome: "Centauro", fato: "Alfa Centauri, o sistema estelar mais próximo do Sol, fica nesta constelação." },
-];
 
 const chaveDia = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -262,20 +255,66 @@ function Musica() {
   );
 }
 
-function Janela({ aoPedirDesejo }: Pick<Props, "aoPedirDesejo">) {
+function Computador() {
+  const [app, setApp] = useState<"inicio" | "notas" | "musica">("inicio");
+  return (
+    <div className="lr-computador">
+      <div className="lr-computador__barra">
+        <span className="lr-computador__marca"><span aria-hidden="true">✦</span> lisa.exe <small>— computador pessoal</small></span>
+        <span className="lr-computador__controles" aria-hidden="true"><i /> <i /> <i /></span>
+      </div>
+      {app === "inicio" ? (
+        <div className="lr-computador__desktop">
+          <div className="lr-computador__boasvindas">
+            <span className="lr-computador__selo" aria-hidden="true">L</span>
+            <div><h3>oi, Lisa!</h3><p>o que vamos fazer hoje?</p></div>
+          </div>
+          <div className="lr-computador__grade">
+            <button className="lr-computador__app" onClick={() => setApp("notas")}>
+              <span className="lr-computador__icone lr-computador__icone--notas" aria-hidden="true">▤</span>
+              <b>bloco de notas</b>
+              <small>suas ideias e lembretes</small>
+              <span className="lr-computador__abrir">abrir ↗</span>
+            </button>
+            <button className="lr-computador__app" onClick={() => setApp("musica")}>
+              <span className="lr-computador__icone lr-computador__icone--musica" aria-hidden="true">♫</span>
+              <b>músicas</b>
+              <small>o som do momento</small>
+              <span className="lr-computador__abrir">abrir ↗</span>
+            </button>
+          </div>
+          <div className="lr-computador__rodape"><span>● sistema pronto</span><span>feito com carinho ✿</span></div>
+        </div>
+      ) : (
+        <div className="lr-computador__janela">
+          <div className="lr-computador__titulo-app">
+            <button className="lr-computador__voltar" onClick={() => setApp("inicio")}>← início</button>
+            <h3>{app === "notas" ? "▤ bloco de notas" : "♫ músicas"}</h3>
+            <span className="lr-computador__estado">● aberto</span>
+          </div>
+          <div className="lr-computador__conteudo-app">
+            {app === "notas" ? <Notas /> : <Musica />}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Janela({ aoPedirDesejo, cenario }: Pick<Props, "aoPedirDesejo"> & { cenario: Cenario }) {
   const [desejos, setDesejos] = useDado<{ id: number; texto: string }[]>("pedidos", []);
   const [novo, setNovo] = useState("");
   return (
     <>
-      <p>a noite está linda. faça um pedido às estrelas.</p>
+      <p>{cenario.pedido.frase}</p>
       <form className="lr-form lr-form--linha" onSubmit={(e) => { e.preventDefault(); const t = novo.trim(); if (!t) return; setDesejos((l) => [{ id: Date.now(), texto: t }, ...l]); setNovo(""); aoPedirDesejo(); }}>
-        <input className="lr-campo" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="eu desejo..." aria-label="seu pedido" />
-        <button className="lr-btn lr-btn--ativo" type="submit">✦ pedir</button>
+        <input className="lr-campo" value={novo} onChange={(e) => setNovo(e.target.value)} placeholder={cenario.pedido.campo} aria-label="seu pedido" />
+        <button className="lr-btn lr-btn--ativo" type="submit">{cenario.pedido.botao}</button>
       </form>
       <div className="lr-lista">
         {desejos.map((d) => (
           <div className="lr-lista__item" key={d.id}>
-            <span>✦ {d.texto}</span>
+            <span>{cenario.pedido.marca} {d.texto}</span>
             <BotaoExcluir rotulo={d.texto} aoClicar={() => setDesejos((l) => l.filter((x) => x.id !== d.id))} />
           </div>
         ))}
@@ -284,27 +323,37 @@ function Janela({ aoPedirDesejo }: Pick<Props, "aoPedirDesejo">) {
   );
 }
 
-function Telescopio() {
-  const [i, setI] = useState(() => Math.floor(Math.random() * CONSTELACOES.length));
-  const c = CONSTELACOES[i];
+function Telescopio({ cenario }: { cenario: Cenario }) {
+  const itens = cenario.curiosidades.itens;
+  const [i, setI] = useState(() => Math.floor(Math.random() * itens.length));
+  const c = itens[i % itens.length];
   return (
     <>
       <p><b>{c.nome}</b></p>
       <p>{c.fato}</p>
-      <button className="lr-btn lr-btn--ativo" onClick={() => setI((a) => (a + 1) % CONSTELACOES.length)}>
-        olhar outra constelação
+      <button className="lr-btn lr-btn--ativo" onClick={() => setI((a) => (a + 1) % itens.length)}>
+        {cenario.curiosidades.botao}
       </button>
     </>
   );
 }
 
-export const TITULOS: Record<IdObjeto, string> = {
+const TITULOS_BASE: Record<IdObjeto, string> = {
   todo: "to-do list", sobre: "sobre mim", planner: "planner", diario: "diário de mídia",
   status: "status", correio: "caixa de correio", notas: "bloco de notas",
-  musica: "música do momento", porta: "porta", janela: "janela das estrelas", telescopio: "telescópio",
+  musica: "música do momento", computador: "computador", porta: "porta", janela: "janela", telescopio: "curiosidades",
 };
 
-export default function Painel({ id, ir, aoMudarNaoLidas, aoPedirDesejo }: Props) {
+export function tituloDe(id: IdObjeto, usuarioId: string): string {
+  const c = cenarioDe(usuarioId);
+  if (id === "janela") return c.titulos.janela;
+  if (id === "telescopio") return c.titulos.telescopio;
+  if (id === "correio" || id === "computador") return c.nomes[id];
+  return TITULOS_BASE[id];
+}
+
+export default function Painel({ id, usuarioId, ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo }: Props) {
+  const cenario = cenarioDe(usuarioId);
   switch (id) {
     case "todo": return <Todo />;
     case "sobre": return <Sobre />;
@@ -313,9 +362,10 @@ export default function Painel({ id, ir, aoMudarNaoLidas, aoPedirDesejo }: Props
     case "status": return <Status />;
     case "notas": return <Notas />;
     case "musica": return <Musica />;
-    case "janela": return <Janela aoPedirDesejo={aoPedirDesejo} />;
-    case "telescopio": return <Telescopio />;
-    case "correio": return <Correio aoMudarNaoLidas={aoMudarNaoLidas} />;
+    case "computador": return <Computador />;
+    case "janela": return <Janela aoPedirDesejo={aoPedirDesejo} cenario={cenario} />;
+    case "telescopio": return <Telescopio cenario={cenario} />;
+    case "correio": return <Correio aoMudarNaoLidas={aoMudarNaoLidas} iniciarEscrevendo={iniciarEscrevendo} />;
     case "porta":
       return (
         <div className="lr-coluna">

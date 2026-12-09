@@ -1,4 +1,7 @@
 import LisaRoom from "../components/LisaRoom";
+import MoonyRoom from "../components/MoonyRoom";
+import NickRoom from "../components/NickRoom";
+import type { Destino } from "../components/PaineisQuarto";
 import type { Usuario } from "../config/usuarios";
 
 interface QuartoProps {
@@ -9,18 +12,27 @@ interface QuartoProps {
 }
 
 export default function Quarto({ eu, irParaSala, irParaPorta, sair }: QuartoProps) {
+  const aoNavegar = (destino: Destino) => {
+    if (destino === "sala") irParaSala();
+    if (destino === "minha-porta") irParaPorta();
+    if (destino === "sair") sair();
+  };
+
+  if (eu.id === "moony") {
+    return <MoonyRoom usuarioId={eu.id} aoNavegar={aoNavegar} />;
+  }
+
+  if (eu.id === "nyx") {
+    return <NickRoom usuarioId={eu.id} aoNavegar={aoNavegar} />;
+  }
+
   return (
     <LisaRoom
       usuarioId={eu.id}
-      nome={eu.nome}
+      cenarioId="lisa"
+      nome="Lisa"
       imagem={eu.quarto}
-      // Mantém o fallback original da Lisa caso o caminho principal não carregue.
-      imagemReserva={eu.id === "lisa" ? "/comodos/quarto-lisa.png" : undefined}
-      aoNavegar={(destino) => {
-        if (destino === "sala") irParaSala();
-        if (destino === "minha-porta") irParaPorta();
-        if (destino === "sair") sair();
-      }}
+      aoNavegar={aoNavegar}
     />
   );
 }
