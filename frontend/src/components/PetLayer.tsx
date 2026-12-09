@@ -2,12 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 type Pet = { id: string; label: string; x: number; y: number; w: number; h: number; initial: string };
-const DEFAULTS: Record<string, string> = {
-  "sala:gato-1": "primeiro gatinho", "sala:gato-2": "segundo gatinho",
-  "lisa:raposa": "raposinha", "lisa:pato": "patinho",
-  "moony:bangue-la": "Banguela", "moony:dragao-estante": "dragão da estante", "moony:dragao-cama": "dragão da cama",
-  "nyx:cogumelo": "amiguinho cogumelo", "nyx:pelucia-1": "pelúcia", "nyx:pelucia-2": "pelúcia",
-};
 
 export default function PetLayer({ room, pets, cats = false }: { room: "sala" | "lisa" | "moony" | "nyx"; pets: Pet[]; cats?: boolean }) {
   const [rows, setRows] = useState<Record<string, { nome: string; carinhos: Record<string, number> }>>({});
