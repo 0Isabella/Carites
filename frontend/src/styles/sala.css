@@ -314,3 +314,9 @@
 .recordacao__formulario textarea {
   resize: vertical;
 }
+
+@media (max-width: 700px) {
+  .sala__notas { grid-template-columns: 1fr; }
+  .sala__duas-colunas > .cartao { flex-basis: 100%; }
+  .recordacao h3 { font-size: 21px; }
+}

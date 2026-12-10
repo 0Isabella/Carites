@@ -260,3 +260,17 @@ a {
   background: #000;
   border: 2px solid var(--borda);
 }
+
+/* celular em pé: as telas em janela (porta de visita, nova senha, avisos) */
+@media (max-width: 700px) {
+  body { font-size: 16px; }
+  h1 { font-size: 32px; }
+  .pagina { padding: 0; min-height: 100dvh; }
+  .janela { border-radius: 0; border-width: 0 0 3px; box-shadow: none; min-height: 100dvh; }
+  .janela__topo { padding: 10px 14px; }
+  .janela__topo strong { font-size: 16px; }
+  .janela__acoes, .janela__acoes .botao-borda { width: 100%; }
+  .janela__corpo { padding: 16px; }
+  .capa { height: 140px; }
+  .campo, textarea, input, select { font-size: 16px; }
+}

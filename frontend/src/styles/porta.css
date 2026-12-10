@@ -47,3 +47,10 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+@media (max-width: 700px) {
+  .porta { padding: 18px 16px; gap: 18px; }
+  .porta__avatar { width: 150px; height: 150px; }
+  .porta__conteudo h1 { font-size: 30px; }
+  .porta__botoes .botao, .porta__botoes .botao-borda { width: 100%; }
+}

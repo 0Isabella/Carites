@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { DadosQuartoProvider, useDado } from "../lib/dadosQuarto";
 import PetLayer from "./PetLayer";
+import PalcoRolavel, { BarraAtalhos } from "./PalcoRolavel";
+import { useMovel } from "../lib/useMovel";
 import {
   IMAGEM_SALA, IMAGEM_SALA_RESERVA, LAYOUT_SALA, PROPORCAO_PADRAO,
   type Area, type IdSala, type LayoutSala,
@@ -57,6 +59,7 @@ export default function SalaCena(props: SalaCenaProps) {
 }
 
 function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, recordacoes }: SalaCenaProps) {
+  const movel = useMovel();
   const [aberto, setAberto] = useState<Janela | null>(null);
   const [src, setSrc] = useState(IMAGEM_SALA);
   const [proporcao, setProporcao] = useState(PROPORCAO_PADRAO);
@@ -217,9 +220,10 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, 
   }
 
   return (
-    <main className="lr-tela sc-tela tema-casa" ref={tela} aria-label="Sala da casa">
+    <main className={`lr-tela sc-tela tema-casa ${movel ? "lr-tela--movel" : ""}`} ref={tela} aria-label="Sala da casa">
       <img className="lr-borrao" src={src} alt="" aria-hidden="true" />
 
+      <PalcoRolavel movel={movel} proporcao={proporcao} topo="cárites / nossa sala">
       <div className="lr-quarto" ref={palco} style={{ ["--proporcao" as string]: proporcao }}>
         <img
           className="lr-fundo"
@@ -296,8 +300,29 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, 
           <h1>nossa sala</h1>
         </div>
       </div>
+      </PalcoRolavel>
 
-      <div className="lr-barra">
+      {movel && (
+        <BarraAtalhos
+          aoEscolher={(id, el) => {
+            if (id === "sair") sair();
+            else clicar(id as IdSala, el);
+          }}
+          itens={[
+            { id: "mural", rotulo: "mural", cor: "#ffd84d" },
+            { id: "calendario", rotulo: "calendário", cor: "#c3a6ff" },
+            { id: "recordacoes", rotulo: "recordações", cor: "#7fc8a0" },
+            ...[eu, ...amigas].map((u) => ({
+              id: `porta-${u.id}`,
+              rotulo: u.id === eu.id ? "meu quarto" : `porta ${u.id === "nyx" ? "Nick" : u.nome}`,
+              cor: u.id === eu.id ? "#ff9eae" : "#8fd3ff",
+            })),
+            { id: "sair", rotulo: "sair", cor: "#d6c7ff" },
+          ]}
+        />
+      )}
+
+      <div className={`lr-barra ${movel && !editando ? "lr-barra--oculta" : ""}`}>
         <button className="lr-btn lr-btn--barra" onClick={sair}>sair da casa</button>
         <div className="lr-barra__grupo">
           {editando ? (

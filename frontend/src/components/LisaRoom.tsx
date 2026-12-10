@@ -4,6 +4,8 @@ import { DadosQuartoProvider, useDado, useEstadoDados } from "../lib/dadosQuarto
 import { PROPORCAO_PADRAO, cenarioDe, layoutPadraoDe, type Area, type IdAcao, type Layout } from "../config/quartos";
 import Painel, { tituloDe, type Destino, type IdObjeto } from "./PaineisQuarto";
 import PetLayer from "./PetLayer";
+import PalcoRolavel, { BarraAtalhos } from "./PalcoRolavel";
+import { useMovel } from "../lib/useMovel";
 import "../styles/lisa-room.css";
 
 export type { Destino };
@@ -19,6 +21,20 @@ const OBJETOS: Objeto[] = [
   { id: "todo" }, { id: "sobre" }, { id: "janela" }, { id: "planner" }, { id: "diario" },
   { id: "status" }, { id: "telescopio" }, { id: "pato" }, { id: "bichinhos" }, { id: "correio" },
   { id: "notas" }, { id: "musica" }, { id: "computador" }, { id: "porta" }, { id: "abajur" }, { id: "teto", abaixo: true },
+];
+
+const ATALHOS_MOVEL: { id: IdAcao | "luz"; rotulo: string; cor: string }[] = [
+  { id: "correio", rotulo: "cartas", cor: "#efe8d8" },
+  { id: "todo", rotulo: "tarefas", cor: "#ffd84d" },
+  { id: "planner", rotulo: "planner", cor: "#c3a6ff" },
+  { id: "notas", rotulo: "notas", cor: "#9a6cff" },
+  { id: "diario", rotulo: "diário", cor: "#7fc8a0" },
+  { id: "status", rotulo: "celular", cor: "#ff9eae" },
+  { id: "sobre", rotulo: "sobre mim", cor: "#8fd3ff" },
+  { id: "janela", rotulo: "janela", cor: "#b9a7ff" },
+  { id: "telescopio", rotulo: "telescópio", cor: "#ffb86b" },
+  { id: "luz", rotulo: "luz", cor: "#fff0a6" },
+  { id: "porta", rotulo: "porta", cor: "#d6c7ff" },
 ];
 
 const MIN = 0.02;
@@ -105,6 +121,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
   const ultimoFoco = useRef<HTMLElement | null>(null);
   const idEfeito = useRef(0);
   const arrasto = useRef<Arrasto | null>(null);
+  const movel = useMovel();
 
   const padrao = layoutPadraoDe(identidade);
   const layout = (id: IdAcao): Area => (rascunho ?? layoutSalvo)[id] ?? padrao[id];
@@ -114,6 +131,15 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
   ];
 
   useEffect(() => setSrc(imagem), [imagem]);
+
+  function abrirAtalho(id: IdAcao | "luz", elemento: HTMLElement) {
+    if (id === "luz") {
+      setLuzApagada((v) => !v);
+      return;
+    }
+    ultimoFoco.current = elemento;
+    setAberto(id as IdObjeto);
+  }
 
   // cartas novas: conta as não lidas assim que o quarto abre
   useEffect(() => {
@@ -273,7 +299,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
 
   return (
     <main
-      className="lr-tela"
+      className={`lr-tela ${movel ? "lr-tela--movel" : ""}`}
       data-cenario={cenarioId ?? "lisa"}
       ref={tela}
       aria-label={`Quarto de ${nome}`}
@@ -284,6 +310,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
     >
       <img className="lr-borrao" src={src} alt="" aria-hidden="true" />
 
+      <PalcoRolavel movel={movel} proporcao={proporcao} topo="cárites / meu quarto">
       <div
         className="lr-quarto"
         ref={palco}
@@ -442,8 +469,21 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
 
         {!carregado && <div className="lr-carregando" role="status">abrindo o quarto...</div>}
       </div>
+      </PalcoRolavel>
 
-      <div className="lr-barra">
+      {movel && (
+        <BarraAtalhos
+          aoEscolher={(id, el) => abrirAtalho(id as IdAcao | "luz", el)}
+          itens={ATALHOS_MOVEL.filter((a) => a.id === "luz" || objetosAtivos.some((o) => o.id === a.id)).map((a) => ({
+            id: a.id,
+            cor: a.cor,
+            rotulo: a.id === "luz" ? (luzApagada ? "acender" : "apagar") : a.rotulo,
+            aviso: a.id === "correio" ? naoLidas : 0,
+          }))}
+        />
+      )}
+
+      <div className={`lr-barra ${movel && !editando ? "lr-barra--oculta" : ""}`}>
         <button className="lr-btn lr-btn--barra" onClick={() => ir("sala")}>← sala</button>
         <span className="lr-estado" role="status">{TEXTO_ESTADO[estado]}</span>
         <div className="lr-barra__grupo">

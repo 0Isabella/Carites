@@ -844,3 +844,130 @@
   border-color: var(--phone-accent, #ffe28a);
 }
 .lr-pc--celular button:focus-visible { outline-color: var(--phone-accent, #ffe28a); }
+
+
+/* ---------- versão para celular em pé ----------
+   O quarto ocupa a altura toda e rola para os lados; os atalhos ficam numa barra embaixo. */
+.lr-rolagem { display: contents; }
+.lr-tela--movel { display: flex; flex-direction: column; place-items: initial; background: #10091f; }
+.lr-tela--movel .lr-borrao { display: none; }
+.lr-rolagem--movel {
+  display: block;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.lr-rolagem--movel::-webkit-scrollbar { display: none; }
+.lr-tela--movel .lr-quarto {
+  width: auto;
+  height: 100%;
+  aspect-ratio: var(--proporcao, 11 / 7);
+  flex: none;
+  box-shadow: none;
+}
+.lr-barra--oculta { display: none; }
+
+.lr-topo-movel {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 6;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff6d6;
+  text-shadow: 2px 2px 0 var(--lr-ouro, #ffc21a), 4px 4px 0 #000;
+  pointer-events: none;
+}
+.lr-seta-movel {
+  position: absolute;
+  top: 42%;
+  z-index: 6;
+  width: 44px;
+  height: 52px;
+  padding: 0 0 4px;
+  font: inherit;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--lr-destaque, #ffd84d);
+  background: #150a35e6;
+  border: 3px solid var(--lr-destaque, #ffd84d);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lr-seta-movel--esq { left: 8px; }
+.lr-seta-movel--dir { right: 8px; }
+
+.lr-nav-movel {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 10px 4px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: #150a35;
+  border-top: 4px solid var(--lr-destaque, #ffd84d);
+}
+.lr-nav-movel::-webkit-scrollbar { display: none; }
+.lr-nav-movel__item {
+  flex: 0 0 20%;
+  min-width: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  color: #fff6d6;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lr-nav-movel__cor {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border: 4px solid #0a0618;
+  box-shadow: 0 0 0 2px #ffffff33, inset 0 0 0 2px #ffffff55;
+}
+.lr-nav-movel__aviso {
+  position: absolute;
+  right: -14px;
+  top: -16px;
+  min-width: 20px;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  color: #2a2450;
+  background: #ffd84d;
+  border: 2px solid #150a35;
+  border-radius: 10px;
+}
+
+/* janelas dos objetos no celular: folha que sobe de baixo, quase em tela cheia */
+.lr-tela--movel .lr-modal-fundo {
+  padding: 0;
+  place-items: end stretch;
+}
+.lr-tela--movel .lr-painel {
+  width: 100%;
+  max-height: 92dvh;
+  border-width: 4px 0 0;
+  box-shadow: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.lr-tela--movel .lr-painel__conteudo { padding: 14px; }
+.lr-tela--movel .lr-campo,
+.lr-tela--movel .lr-notas,
+.lr-tela--movel .lr-frase-form input { font-size: 16px; }
+.lr-tela--movel .lr-btn { min-height: 46px; }

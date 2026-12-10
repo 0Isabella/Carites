@@ -14,3 +14,6 @@
 }
 /* os títulos h2 dos cartões já dizem o que é; evitamos repetir o do cabeçalho */
 .sc-conteudo > section > h2:first-child { margin-top: 0; }
+
+.lr-tela--movel .lr-painel--sala { width: 100%; max-height: 92dvh; }
+.lr-tela--movel .sc-conteudo { padding: 12px; font-size: 15px; }

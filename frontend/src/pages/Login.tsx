@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { usuarios } from "../config/usuarios";
+import PalcoRolavel from "../components/PalcoRolavel";
+import { useMovel } from "../lib/useMovel";
 import "../styles/lisa-room.css";
 import "../styles/login.css";
 
@@ -18,6 +20,7 @@ const PORTA = { x: 0.35, y: 0.4, w: 0.19, h: 0.21 };
 const pct = (n: number) => `${n * 100}%`;
 
 function Login({ aviso = "" }: LoginProps) {
+  const movel = useMovel();
   const [aberto, setAberto] = useState(Boolean(aviso));
   const [usuarioId, setUsuarioId] = useState<string | null>(null);
   const [senha, setSenha] = useState("");
@@ -106,9 +109,10 @@ function Login({ aviso = "" }: LoginProps) {
   }
 
   return (
-    <main className="lr-tela lg-tela tema-casa" aria-label="Entrada da casa">
+    <main className={`lr-tela lg-tela tema-casa ${movel ? "lr-tela--movel" : ""}`} aria-label="Entrada da casa">
       <img className="lr-borrao" src={IMAGEM_CASA} alt="" aria-hidden="true" />
 
+      <PalcoRolavel movel={movel} proporcao={proporcao} topo="cárites" foco={PORTA.x + PORTA.w / 2}>
       <div
         className={`lr-quarto lg-casa ${carregando ? "lg-casa--abrindo" : ""}`}
         style={{ ["--proporcao" as string]: proporcao }}
@@ -156,6 +160,9 @@ function Login({ aviso = "" }: LoginProps) {
           <p>toque na porta para entrar</p>
         </div>
       </div>
+      </PalcoRolavel>
+
+      {movel && <p className="lg-dica-movel">toque na porta para entrar</p>}
 
       {aberto && (
         <div
