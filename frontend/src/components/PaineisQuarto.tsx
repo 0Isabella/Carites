@@ -731,7 +731,7 @@ export function tituloDe(id: IdObjeto, usuarioId: string): string {
   return TITULOS_BASE[id];
 }
 
-export default function Painel({ id, usuarioId, tema = "lisa", ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo, aoFechar, botaoFechar }: Props) {
+export default function Painel({ id, tema = "lisa", ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo, aoFechar, botaoFechar }: Props) {
   const cenario = cenarioDe(tema);
   switch (id) {
     case "todo": return <Todo />;
