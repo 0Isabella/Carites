@@ -4,6 +4,7 @@ import SalaCena from "../components/SalaCena";
 import { usuarios } from "../config/usuarios";
 import type { Usuario } from "../config/usuarios";
 import { supabase } from "../lib/supabase";
+import { nomeExibicaoPorNomeBase, useIdentidades } from "../lib/identidade";
 import "../styles/sala.css";
 
 interface SalaProps {
@@ -56,6 +57,7 @@ function dataLocalHoje() {
 }
 
 function Sala({ eu, irParaQuarto, irParaPorta, sair }: SalaProps) {
+  const { identidades } = useIdentidades();
   const hoje = new Date();
 
   const [mesExibido, setMesExibido] = useState(
@@ -266,9 +268,7 @@ async function carregarRecordacoes() {
 
     const resultado: Recordacao[] = (data ?? []).map((item) => ({
       ...item,
-      autora:
-        perfis.find((perfil) => perfil.id === item.autora_id)?.nome ??
-        "Alguém da casa",
+      autora: perfis.find((perfil) => perfil.id === item.autora_id)?.nome ?? "Alguém da casa",
       fotos: (fotos ?? [])
         .filter((foto) => foto.recordacao_id === item.id)
         .map((foto) => ({
@@ -364,9 +364,7 @@ async function excluirEvento(id: string) {
 
     const notasFormatadas = data.map((nota) => ({
       ...nota,
-      autora:
-        perfis.find((perfil) => perfil.id === nota.autora_id)?.nome ??
-        "Alguém da casa",
+      autora: perfis.find((perfil) => perfil.id === nota.autora_id)?.nome ?? "Alguém da casa",
     }));
 
     setNotas(notasFormatadas);
@@ -677,7 +675,7 @@ function editarRecordacao(recordacao: Recordacao) {
 
                   <div className="nota__rodape">
                     <span className="texto-pequeno">
-                      — {nota.autora}
+                      — {nomeExibicaoPorNomeBase(nota.autora, identidades)}
                     </span>
 
                     <div className="nota__acoes">
@@ -948,7 +946,7 @@ function editarRecordacao(recordacao: Recordacao) {
 
               <span className="texto-pequeno">
                 {new Date(`${recordacao.data}T12:00:00`).toLocaleDateString("pt-BR")}
-                {" · "}por {recordacao.autora}
+                {" · "}por {nomeExibicaoPorNomeBase(recordacao.autora, identidades)}
               </span>
 
               <p>{recordacao.texto}</p>

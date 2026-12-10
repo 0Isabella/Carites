@@ -6,6 +6,7 @@ import Painel, { tituloDe, type Destino, type IdObjeto } from "./PaineisQuarto";
 import PetLayer from "./PetLayer";
 import PalcoRolavel, { BarraAtalhos } from "./PalcoRolavel";
 import { useMovel } from "../lib/useMovel";
+import { preposicaoDo, useIdentidade } from "../lib/identidade";
 import "../styles/lisa-room.css";
 
 export type { Destino };
@@ -91,6 +92,7 @@ const TEXTO_ESTADO = {
 
 function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, aoNavegar = () => {} }: LisaRoomProps) {
   const identidade = cenarioId ?? usuarioId;
+  const identidadeAtual = useIdentidade(usuarioId, nome);
   const cenario = cenarioDe(identidade);
   const objetosAtivos = OBJETOS.filter((o) =>
     (identidade === "lisa" ? o.id !== "musica" : o.id !== "computador") && o.id !== "pato" && o.id !== "bichinhos",
@@ -430,7 +432,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
         )}
 
         <div className="lr-titulo">
-          <h1>quarto da {nome}</h1>
+          <h1>quarto {preposicaoDo(identidadeAtual.pronome)} {identidadeAtual.nome || nome}</h1>
           {editandoFrase ? (
             <form
               className="lr-frase-form"

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "../lib/supabase";
+import { nomeExibicaoPorNomeBase, useIdentidades } from "../lib/identidade";
 
 type Pet = { id: string; label: string; x: number; y: number; w: number; h: number; initial: string };
 
 export default function PetLayer({ room, pets, cats = false }: { room: "sala" | "lisa" | "moony" | "nyx"; pets: Pet[]; cats?: boolean }) {
+  const { identidades } = useIdentidades();
   const [rows, setRows] = useState<Record<string, { nome: string; carinhos: Record<string, number> }>>({});
   const [selected, setSelected] = useState<Pet | null>(null);
   const [draft, setDraft] = useState("");
@@ -27,10 +29,10 @@ export default function PetLayer({ room, pets, cats = false }: { room: "sala" | 
     if (!ids.length) { setHumans({}); return; }
     let active = true;
     supabase.from("perfis").select("id,nome").in("id", ids).then(({ data }) => {
-      if (active && data) setHumans(Object.fromEntries(data.map((p: any) => [p.id, p.nome])));
+      if (active && data) setHumans(Object.fromEntries(data.map((p: any) => [p.id, nomeExibicaoPorNomeBase(p.nome, identidades)])));
     });
     return () => { active = false; };
-  }, [cats, selected, rows]);
+  }, [cats, selected, rows, identidades]);
   const affection = async (pet: Pet) => {
     const heart = { id: ++heartSeq.current, petId: pet.id, x: pet.x + pet.w / 2, y: pet.y };
     setHearts((current) => [...current, heart]);

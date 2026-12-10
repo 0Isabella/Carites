@@ -5,7 +5,7 @@ import {
 import { supabase } from "./supabase";
 
 // Chaves que quem visita a porta pode ver. O resto é só da dona do quarto.
-const CHAVES_PUBLICAS = ["frase", "status", "musica", "comidas", "desejos"];
+const CHAVES_PUBLICAS = ["frase", "status", "musica", "comidas", "desejos", "nomeExibicao", "pronome"];
 const CHAVES_PRIVADAS = ["tarefas", "planner", "diario", "notas", "pedidos", "luz-apagada", "layout", "layout-sala", "layout-moony-v2", "layout-nyx-v2", "layout-sala-v2", "camadas-lisa", "camadas-moony", "camadas-nyx", "camadas-sala-v2", "nome-gato-1", "nome-gato-2"];
 
 type Escopo = "publico" | "privado";
@@ -200,6 +200,8 @@ export interface QuartoPublico {
   musica?: string;
   comidas?: string;
   desejos?: string;
+  nomeExibicao?: string;
+  pronome?: "ela/dela" | "ele/dele" | "elu/delu";
 }
 
 export async function lerQuartoPublico(nome: string): Promise<{ dados: QuartoPublico; erro: string }> {

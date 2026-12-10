@@ -5,6 +5,7 @@ import { cenarioDe, type Cenario } from "../config/quartos";
 import fundoLisa from "../assets/pc-lisa-bg.jpg";
 import fundoMoony from "../assets/background-Moony.png";
 import fundoNyx from "../assets/background-Nick.png";
+import { useIdentidades } from "../lib/identidade";
 
 export type Destino = "sala" | "minha-porta" | "sair";
 
@@ -84,12 +85,25 @@ function Todo() {
   );
 }
 
-function Sobre() {
+function Sobre({ usuarioId }: { usuarioId: string }) {
+  const [nomeSalvo, setNomeExibicao] = useDado("nomeExibicao", "");
+  const [pronome, setPronome] = useDado<"ela/dela" | "ele/dele" | "elu/delu">("pronome", usuarioId === "nyx" ? "ele/dele" : "ela/dela");
   const [musica, setMusica] = useDado("musica", "");
   const [comidas, setComidas] = useDado("comidas", "");
   const [desejos, setDesejos] = useDado("desejos", "");
+  const { identidades, atualizar } = useIdentidades();
+  const nomeExibicao = nomeSalvo || identidades[usuarioId]?.nome || "";
+
   return (
     <>
+      <label htmlFor="lr-sobre-nome">nome / apelido</label>
+      <input id="lr-sobre-nome" className="lr-campo" value={nomeExibicao} maxLength={40} onChange={(e) => { setNomeExibicao(e.target.value); atualizar(usuarioId, { nome: e.target.value.trim() || identidades[usuarioId]?.nome || "" }); }} placeholder="como quer ser chamado(a)?" />
+      <label htmlFor="lr-sobre-pronome">pronome</label>
+      <select id="lr-sobre-pronome" className="lr-campo" value={pronome} onChange={(e) => { const valor = e.target.value as typeof pronome; setPronome(valor); atualizar(usuarioId, { pronome: valor }); }}>
+        <option value="ela/dela">ela/dela</option>
+        <option value="ele/dele">ele/dele</option>
+        <option value="elu/delu">elu/delu</option>
+      </select>
       <label htmlFor="lr-sobre-musica">música do momento</label>
       <input id="lr-sobre-musica" className="lr-campo" value={musica} onChange={(e) => setMusica(e.target.value)} placeholder="música — artista" />
       <label htmlFor="lr-sobre-comidas">comidas favoritas</label>
@@ -731,11 +745,11 @@ export function tituloDe(id: IdObjeto, usuarioId: string): string {
   return TITULOS_BASE[id];
 }
 
-export default function Painel({ id, tema = "lisa", ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo, aoFechar, botaoFechar }: Props) {
+export default function Painel({ id, usuarioId, tema = "lisa", ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo, aoFechar, botaoFechar }: Props) {
   const cenario = cenarioDe(tema);
   switch (id) {
     case "todo": return <Todo />;
-    case "sobre": return <Sobre />;
+    case "sobre": return <Sobre usuarioId={usuarioId} />;
     case "planner": return <Planner />;
     case "diario": return <Diario />;
     case "status": return <Computador celular tema={tema} aoDesligar={aoFechar ?? (() => {})} botaoDesligar={botaoFechar} />;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
+import { nomeExibicaoPorNomeBase, useIdentidades } from "../lib/identidade";
 
 interface Carta {
   id: string;
@@ -27,6 +28,7 @@ const dataBonita = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 
 export default function Correio({ aoMudarNaoLidas, iniciarEscrevendo = false }: CorreioProps) {
+  const { identidades } = useIdentidades();
   const [meuId, setMeuId] = useState<string | null>(null);
   const [perfis, setPerfis] = useState<Perfil[]>([]);
   const [cartas, setCartas] = useState<Carta[]>([]);
@@ -83,7 +85,10 @@ export default function Correio({ aoMudarNaoLidas, iniciarEscrevendo = false }: 
     if (!carregando) aoMudarNaoLidas?.(naoLidas);
   }, [naoLidas, carregando, aoMudarNaoLidas]);
 
-  const nome = (id: string) => perfis.find((p) => p.id === id)?.nome ?? "alguém da casa";
+  const nome = (id: string) => {
+    const perfil = perfis.find((p) => p.id === id);
+    return perfil ? nomeExibicaoPorNomeBase(perfil.nome, identidades) : "alguém da casa";
+  };
 
   async function abrirCarta(carta: Carta) {
     setAberta((atual) => (atual === carta.id ? null : carta.id));
@@ -170,7 +175,7 @@ export default function Correio({ aoMudarNaoLidas, iniciarEscrevendo = false }: 
             {perfis
               .filter((p) => p.id !== meuId)
               .map((p) => (
-                <option key={p.id} value={p.id}>{p.nome}</option>
+                <option key={p.id} value={p.id}>{nome(p.id)}</option>
               ))}
           </select>
           <label htmlFor="lr-texto-carta">sua cartinha</label>

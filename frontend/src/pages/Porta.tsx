@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Janela from "../components/Janela";
 import { lerQuartoPublico, type QuartoPublico } from "../lib/dadosQuarto";
+import { preposicaoDo, useIdentidade } from "../lib/identidade";
 import type { Usuario } from "../config/usuarios";
 import "../styles/porta.css";
 
@@ -11,6 +12,7 @@ interface PortaProps {
 }
 
 function Porta({ dona, ehMinha, voltar }: PortaProps) {
+  const identidade = useIdentidade(dona.id, dona.nome);
   const [info, setInfo] = useState<QuartoPublico>({});
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -56,7 +58,7 @@ function Porta({ dona, ehMinha, voltar }: PortaProps) {
         </div>
 
         <div className="porta__conteudo">
-          <h1>porta da {dona.nome}</h1>
+          <h1>porta {preposicaoDo(identidade.pronome)} {identidade.nome}</h1>
           {info.frase && <p className="porta__frase">“{info.frase}”</p>}
           {carregando && <p role="status">abrindo a porta...</p>}
           {erro && <p role="alert">{erro}</p>}

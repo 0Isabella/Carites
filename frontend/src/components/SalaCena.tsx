@@ -3,6 +3,7 @@ import { DadosQuartoProvider, useDado } from "../lib/dadosQuarto";
 import PetLayer from "./PetLayer";
 import PalcoRolavel, { BarraAtalhos } from "./PalcoRolavel";
 import { useMovel } from "../lib/useMovel";
+import { preposicaoDo, useIdentidades } from "../lib/identidade";
 import {
   IMAGEM_SALA, IMAGEM_SALA_RESERVA, LAYOUT_SALA, PROPORCAO_PADRAO,
   type Area, type IdSala, type LayoutSala,
@@ -60,6 +61,7 @@ export default function SalaCena(props: SalaCenaProps) {
 
 function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, recordacoes }: SalaCenaProps) {
   const movel = useMovel();
+  const { identidades } = useIdentidades();
   const [aberto, setAberto] = useState<Janela | null>(null);
   const [src, setSrc] = useState(IMAGEM_SALA);
   const [proporcao, setProporcao] = useState(PROPORCAO_PADRAO);
@@ -89,8 +91,8 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, 
   function nomeDe(id: IdSala): string {
     const dono = donoDe(id);
     if (dono) {
-      const nome = dono.id === "nyx" ? "Nick" : dono.nome;
-      return dono.id === eu.id ? "meu quarto" : `porta do ${nome}`;
+      const identidade = identidades[dono.id] ?? { nome: dono.nome, pronome: dono.id === "nyx" ? "ele/dele" as const : "ela/dela" as const };
+      return dono.id === eu.id ? "meu quarto" : `porta ${preposicaoDo(identidade.pronome)} ${identidade.nome}`;
     }
     switch (id) {
       case "mural": return "mural de bilhetes";
@@ -314,7 +316,7 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, 
             { id: "recordacoes", rotulo: "recordações", cor: "#7fc8a0" },
             ...[eu, ...amigas].map((u) => ({
               id: `porta-${u.id}`,
-              rotulo: u.id === eu.id ? "meu quarto" : `porta ${u.id === "nyx" ? "Nick" : u.nome}`,
+              rotulo: u.id === eu.id ? "meu quarto" : `porta ${preposicaoDo(identidades[u.id]?.pronome ?? (u.id === "nyx" ? "ele/dele" : "ela/dela"))} ${identidades[u.id]?.nome ?? u.nome}`,
               cor: u.id === eu.id ? "#ff9eae" : "#8fd3ff",
             })),
             { id: "sair", rotulo: "sair", cor: "#d6c7ff" },
