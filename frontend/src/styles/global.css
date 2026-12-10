@@ -1,17 +1,36 @@
 @import url("https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Newsreader:ital,wght@0,500;1,500&display=swap");
 
 :root {
-  --fundo: #98a674;
-  --janela: #e8e0d6;
-  --borda: #3f6a48;
-  --texto: #24402c;
-  --papel: #f6f1ea;
-  --folha: #b9c29c;
-  --claro: #f4efe8;
-  --pessego: #f0d9c8;
-  --musgo: #cdd5b0;
+  /* azul-escuro, laranja e amarelo */
+  --fundo: #14213d;
+  --janela: #fff1d6;
+  --borda: #1d2b53;
+  --texto: #1d2b53;
+  --papel: #fffaf0;
+  --folha: #f6a548;
+  --claro: #fff6d6;
+  --pessego: #ffd0a0;
+  --musgo: #ffe27a;
+  --laranja: #f28c28;
+  --amarelo: #ffd23f;
   --mono: "Courier Prime", monospace;
   --serif: "Newsreader", serif;
+}
+
+/* tema compartilhado pelas cenas da casa (login e sala): alimenta os painéis lr-* */
+.tema-casa {
+  --lr-destaque: #ffd23f;
+  --lr-fundo: #14213d;
+  --lr-primaria: #1d2b53;
+  --lr-primaria-hover: #2f4380;
+  --lr-ouro: #ffd23f;
+  --lr-tinta: #14213d;
+  --lr-papel: #fff4d9;
+  --lr-suave: #ffe3b0;
+  --lr-linha: #d9893a;
+  --lr-linha-suave: #f2cf9a;
+  --lr-escuro-ui: #0b1328;
+  --lr-ajuda-cor: #5a5f7a;
 }
 
 * {
@@ -58,12 +77,12 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid #1d3324;
+  outline: 3px solid var(--laranja);
   outline-offset: 2px;
 }
 
 a {
-  color: #2f5238;
+  color: var(--borda);
 }
 
 /* janela */
@@ -78,6 +97,7 @@ a {
   border: 3px solid var(--borda);
   border-radius: 16px;
   overflow: hidden;
+  box-shadow: 0 0 0 3px var(--laranja), 8px 8px 0 3px #0a1124;
 }
 
 .janela--estreita {
@@ -93,13 +113,20 @@ a {
 }
 
 .janela__topo {
+  background: var(--borda);
+  color: var(--claro);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  border-bottom: 3px solid var(--borda);
+  border-bottom: 3px solid var(--amarelo);
+}
+
+.janela__topo .botao-borda {
+  color: var(--claro);
+  border-color: var(--amarelo);
 }
 
 .janela__topo strong {
@@ -150,6 +177,12 @@ a {
   background: var(--borda);
   color: var(--claro);
   border: 2px solid var(--borda);
+}
+
+.botao:hover:not(:disabled) {
+  background: var(--laranja);
+  border-color: var(--laranja);
+  color: #2a1300;
 }
 
 .botao-borda {

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type Ref } from "react";
 import { useDado } from "../lib/dadosQuarto";
 import Correio from "./Correio";
 import { cenarioDe, type Cenario } from "../config/quartos";
@@ -16,6 +16,9 @@ interface Props {
   aoMudarNaoLidas: (n: number) => void;
   aoPedirDesejo: () => void;
   iniciarEscrevendo?: boolean;
+  /** usado pelo computador: o botão "desligar" fecha a janela do quarto */
+  aoFechar?: () => void;
+  botaoFechar?: Ref<HTMLButtonElement>;
 }
 
 export const STATUS_PADRAO = ["estudando", "com saudade", "quero fofocar", "descansando", "criando"];
@@ -255,48 +258,165 @@ function Musica() {
   );
 }
 
-function Computador() {
-  const [app, setApp] = useState<"inicio" | "notas" | "musica">("inicio");
+type AppPc = "notas" | "musica";
+const APPS_PC: Record<AppPc, { titulo: string; icone: string; legenda: string }> = {
+  notas: { titulo: "bloco de notas", icone: "▤", legenda: "ideias e lembretes" },
+  musica: { titulo: "músicas", icone: "♫", legenda: "o som do momento" },
+};
+const ORDEM_APPS: AppPc[] = ["notas", "musica"];
+const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+/** Computador da Lisa: uma área de trabalho de verdade, com fundo de espaço,
+ *  ícones, janelas que se arrastam e barra de tarefas. */
+function Computador({ aoDesligar, botaoDesligar }: { aoDesligar: () => void; botaoDesligar?: Ref<HTMLButtonElement> }) {
+  // a última da lista é a janela da frente
+  const [abertas, setAbertas] = useState<AppPc[]>([]);
+  const [minimizadas, setMinimizadas] = useState<AppPc[]>([]);
+  const [posicao, setPosicao] = useState<Record<AppPc, { x: number; y: number }>>({
+    notas: { x: 120, y: 24 },
+    musica: { x: 170, y: 70 },
+  });
+  const [menu, setMenu] = useState(false);
+  const [relogio, setRelogio] = useState(hora);
+  const [selecionado, setSelecionado] = useState<AppPc | null>(null);
+  const area = useRef<HTMLDivElement>(null);
+  const arrasto = useRef<{ app: AppPc; x0: number; y0: number; p0: { x: number; y: number } } | null>(null);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setRelogio(hora()), 20000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const frente = [...abertas].reverse().find((a) => !minimizadas.includes(a)) ?? null;
+
+  function trazer(app: AppPc) {
+    setAbertas((l) => [...l.filter((a) => a !== app), app]);
+    setMinimizadas((l) => l.filter((a) => a !== app));
+  }
+  function abrir(app: AppPc) {
+    trazer(app);
+    setMenu(false);
+  }
+  function fecharApp(app: AppPc) {
+    setAbertas((l) => l.filter((a) => a !== app));
+    setMinimizadas((l) => l.filter((a) => a !== app));
+  }
+  function alternar(app: AppPc) {
+    if (minimizadas.includes(app) || frente !== app) trazer(app);
+    else setMinimizadas((l) => [...l, app]);
+    setMenu(false);
+  }
+
+  function comecar(e: PointerEvent<HTMLDivElement>, app: AppPc) {
+    if ((e.target as HTMLElement).closest("button")) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    trazer(app);
+    arrasto.current = { app, x0: e.clientX, y0: e.clientY, p0: posicao[app] };
+  }
+  function arrastar(e: PointerEvent<HTMLDivElement>) {
+    const a = arrasto.current;
+    const caixa = area.current?.getBoundingClientRect();
+    if (!a || !caixa) return;
+    const x = Math.max(0, Math.min(caixa.width - 90, a.p0.x + e.clientX - a.x0));
+    const y = Math.max(0, Math.min(caixa.height - 36, a.p0.y + e.clientY - a.y0));
+    setPosicao((p) => ({ ...p, [a.app]: { x, y } }));
+  }
+  function soltar() {
+    arrasto.current = null;
+  }
+
   return (
-    <div className="lr-computador">
-      <div className="lr-computador__barra">
-        <span className="lr-computador__marca"><span aria-hidden="true">✦</span> lisa.exe <small>— computador pessoal</small></span>
-        <span className="lr-computador__controles" aria-hidden="true"><i /> <i /> <i /></span>
+    <div className="lr-pc" onKeyDown={(e) => { if (e.key === "Escape" && menu) { e.stopPropagation(); setMenu(false); } }}>
+      <div
+        className="lr-pc__area"
+        ref={area}
+        onPointerDown={(e) => {
+          if (e.target === e.currentTarget) { setMenu(false); setSelecionado(null); }
+        }}
+      >
+        <span className="lr-pc__estrelas" aria-hidden="true" />
+        <span className="lr-pc__estrelas lr-pc__estrelas--b" aria-hidden="true" />
+        <span className="lr-pc__planeta" aria-hidden="true" />
+
+        <ul className="lr-pc__icones">
+          {ORDEM_APPS.map((app) => (
+            <li key={app}>
+              <button
+                type="button"
+                className={`lr-pc__icone ${selecionado === app ? "lr-pc__icone--sel" : ""}`}
+                onClick={() => { setSelecionado(app); abrir(app); }}
+              >
+                <span className={`lr-pc__img lr-pc__img--${app}`} aria-hidden="true">{APPS_PC[app].icone}</span>
+                <span>{APPS_PC[app].titulo}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {abertas.map((app, i) => (
+          <section
+            key={app}
+            className={`lr-pc__janela ${frente === app ? "lr-pc__janela--frente" : ""}`}
+            role="group"
+            aria-label={APPS_PC[app].titulo}
+            hidden={minimizadas.includes(app)}
+            style={{ left: posicao[app].x, top: posicao[app].y, zIndex: 10 + i }}
+            onPointerDown={() => frente !== app && trazer(app)}
+          >
+            <div
+              className="lr-pc__titulo"
+              onPointerDown={(e) => comecar(e, app)}
+              onPointerMove={arrastar}
+              onPointerUp={soltar}
+              onPointerCancel={soltar}
+            >
+              <span aria-hidden="true">{APPS_PC[app].icone}</span>
+              <h3>{APPS_PC[app].titulo}</h3>
+              <button type="button" className="lr-pc__ctl" onClick={() => alternar(app)} aria-label={`minimizar ${APPS_PC[app].titulo}`}>–</button>
+              <button type="button" className="lr-pc__ctl lr-pc__ctl--x" onClick={() => fecharApp(app)} aria-label={`fechar ${APPS_PC[app].titulo}`}>×</button>
+            </div>
+            <div className="lr-pc__corpo">{app === "notas" ? <Notas /> : <Musica />}</div>
+          </section>
+        ))}
+
+        {abertas.length === 0 && (
+          <p className="lr-pc__oi">oi, Lisa ✦<small>abra um programa para começar</small></p>
+        )}
+
+        {menu && (
+          <div className="lr-pc__menu" role="menu">
+            <p>lisa.exe</p>
+            {ORDEM_APPS.map((app) => (
+              <button key={app} type="button" role="menuitem" onClick={() => abrir(app)}>
+                <span aria-hidden="true">{APPS_PC[app].icone}</span> {APPS_PC[app].titulo}
+              </button>
+            ))}
+            <button type="button" role="menuitem" className="lr-pc__desligar-item" onClick={aoDesligar}>
+              <span aria-hidden="true">⏻</span> desligar
+            </button>
+          </div>
+        )}
       </div>
-      {app === "inicio" ? (
-        <div className="lr-computador__desktop">
-          <div className="lr-computador__boasvindas">
-            <span className="lr-computador__selo" aria-hidden="true">L</span>
-            <div><h3>oi, Lisa!</h3><p>o que vamos fazer hoje?</p></div>
-          </div>
-          <div className="lr-computador__grade">
-            <button className="lr-computador__app" onClick={() => setApp("notas")}>
-              <span className="lr-computador__icone lr-computador__icone--notas" aria-hidden="true">▤</span>
-              <b>bloco de notas</b>
-              <small>suas ideias e lembretes</small>
-              <span className="lr-computador__abrir">abrir ↗</span>
+
+      <div className="lr-pc__barra">
+        <button type="button" className="lr-pc__iniciar" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+          <span aria-hidden="true">✦</span> iniciar
+        </button>
+        <div className="lr-pc__tarefas">
+          {abertas.map((app) => (
+            <button
+              key={app}
+              type="button"
+              className={`lr-pc__tarefa ${frente === app ? "lr-pc__tarefa--ativa" : ""}`}
+              onClick={() => alternar(app)}
+            >
+              <span aria-hidden="true">{APPS_PC[app].icone}</span> {APPS_PC[app].titulo}
             </button>
-            <button className="lr-computador__app" onClick={() => setApp("musica")}>
-              <span className="lr-computador__icone lr-computador__icone--musica" aria-hidden="true">♫</span>
-              <b>músicas</b>
-              <small>o som do momento</small>
-              <span className="lr-computador__abrir">abrir ↗</span>
-            </button>
-          </div>
-          <div className="lr-computador__rodape"><span>● sistema pronto</span><span>feito com carinho ✿</span></div>
+          ))}
         </div>
-      ) : (
-        <div className="lr-computador__janela">
-          <div className="lr-computador__titulo-app">
-            <button className="lr-computador__voltar" onClick={() => setApp("inicio")}>← início</button>
-            <h3>{app === "notas" ? "▤ bloco de notas" : "♫ músicas"}</h3>
-            <span className="lr-computador__estado">● aberto</span>
-          </div>
-          <div className="lr-computador__conteudo-app">
-            {app === "notas" ? <Notas /> : <Musica />}
-          </div>
-        </div>
-      )}
+        <span className="lr-pc__relogio" aria-label={`são ${relogio}`}>{relogio}</span>
+        <button ref={botaoDesligar} type="button" className="lr-pc__power" onClick={aoDesligar} aria-label="desligar o computador" title="desligar">⏻</button>
+      </div>
     </div>
   );
 }
@@ -352,7 +472,7 @@ export function tituloDe(id: IdObjeto, usuarioId: string): string {
   return TITULOS_BASE[id];
 }
 
-export default function Painel({ id, usuarioId, ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo }: Props) {
+export default function Painel({ id, usuarioId, ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo, aoFechar, botaoFechar }: Props) {
   const cenario = cenarioDe(usuarioId);
   switch (id) {
     case "todo": return <Todo />;
@@ -362,7 +482,7 @@ export default function Painel({ id, usuarioId, ir, aoMudarNaoLidas, aoPedirDese
     case "status": return <Status />;
     case "notas": return <Notas />;
     case "musica": return <Musica />;
-    case "computador": return <Computador />;
+    case "computador": return <Computador aoDesligar={aoFechar ?? (() => {})} botaoDesligar={botaoFechar} />;
     case "janela": return <Janela aoPedirDesejo={aoPedirDesejo} cenario={cenario} />;
     case "telescopio": return <Telescopio cenario={cenario} />;
     case "correio": return <Correio aoMudarNaoLidas={aoMudarNaoLidas} iniciarEscrevendo={iniciarEscrevendo} />;

@@ -274,6 +274,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
   return (
     <main
       className="lr-tela"
+      data-cenario={cenarioId ?? "lisa"}
       ref={tela}
       aria-label={`Quarto de ${nome}`}
       style={{
@@ -477,6 +478,19 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
             if (e.target === e.currentTarget) fechar();
           }}
         >
+          {aberto === "computador" ? (
+            <section className="lr-monitor" role="dialog" aria-modal="true" aria-label={tituloDe(aberto, usuarioId)}>
+              <Painel
+                id={aberto}
+                usuarioId={usuarioId}
+                ir={ir}
+                aoMudarNaoLidas={setNaoLidas}
+                aoPedirDesejo={() => soltar("janela", cenario.pedido.marca, 8)}
+                aoFechar={fechar}
+                botaoFechar={botaoFechar}
+              />
+            </section>
+          ) : (
           <section className="lr-painel" role="dialog" aria-modal="true" aria-labelledby="lr-titulo-painel">
             <header className="lr-painel__topo">
               <h2 id="lr-titulo-painel">{tituloDe(aberto, usuarioId)}</h2>
@@ -493,6 +507,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
               />
             </div>
           </section>
+          )}
         </div>
       )}
     </main>

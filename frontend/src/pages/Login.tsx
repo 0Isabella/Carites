@@ -1,28 +1,61 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { usuarios } from "../config/usuarios";
-import Janela from "../components/Janela";
+import "../styles/lisa-room.css";
 import "../styles/login.css";
 
 interface LoginProps {
   aviso?: string;
 }
 
+/** A casa é quadrada (736 × 736); as outras cenas são mais largas. */
+const IMAGEM_CASA = "/comodos/casa.jpg";
+const PROPORCAO_CASA = 1;
+
+/** Onde fica a porta na imagem, em fração da largura/altura. */
+const PORTA = { x: 0.35, y: 0.4, w: 0.19, h: 0.21 };
+const pct = (n: number) => `${n * 100}%`;
+
 function Login({ aviso = "" }: LoginProps) {
+  const [aberto, setAberto] = useState(Boolean(aviso));
   const [usuarioId, setUsuarioId] = useState<string | null>(null);
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState(aviso);
   const [carregando, setCarregando] = useState(false);
+  const [proporcao, setProporcao] = useState(PROPORCAO_CASA);
+
+  const campoSenha = useRef<HTMLInputElement>(null);
+  const botaoFechar = useRef<HTMLButtonElement>(null);
+  const botaoPorta = useRef<HTMLButtonElement>(null);
 
   const usuario = usuarios.find((u) => u.id === usuarioId);
+
+  // foco no painel ao abrir; Esc fecha e devolve o foco para a porta
+  useEffect(() => {
+    if (!aberto) return;
+    botaoFechar.current?.focus();
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !carregando) fechar();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aberto, carregando]);
+
+  function fechar() {
+    setAberto(false);
+    botaoPorta.current?.focus();
+  }
 
   function escolher(id: string) {
     setUsuarioId(id);
     setSenha("");
     setErro("");
     setMensagem("");
+    // o campo só existe depois da escolha
+    window.setTimeout(() => campoSenha.current?.focus(), 0);
   }
 
   async function entrar(evento: FormEvent) {
@@ -73,84 +106,154 @@ function Login({ aviso = "" }: LoginProps) {
   }
 
   return (
-    <Janela titulo="cárites / entrada" largura="estreita">
-      <div className="login">
-        <h1>Cárites</h1>
-        <h2>quem está chegando?</h2>
+    <main className="lr-tela lg-tela tema-casa" aria-label="Entrada da casa">
+      <img className="lr-borrao" src={IMAGEM_CASA} alt="" aria-hidden="true" />
 
-        <div className="login__avatares">
-          {usuarios.map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              className="login__avatar"
-              onClick={() => escolher(u.id)}
-              aria-pressed={usuarioId === u.id}
-            >
-              <img
-                src={u.avatar}
-                alt=""
-                width="64"
-                height="64"
-                className="avatar-redondo"
-              />
-              <span>{u.nome}</span>
-            </button>
-          ))}
-        </div>
+      <div
+        className={`lr-quarto lg-casa ${carregando ? "lg-casa--abrindo" : ""}`}
+        style={{ ["--proporcao" as string]: proporcao }}
+      >
+        <img
+          className="lr-fundo"
+          src={IMAGEM_CASA}
+          alt="A casa do Cárites: uma cabana de pedra e madeira com porta dupla, cercada de plantas"
+          draggable={false}
+          onLoad={(e) => {
+            const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+            if (w && h) setProporcao(w / h);
+          }}
+        />
 
-        <div className={`login__casa ${carregando ? "login__casa--abrindo" : ""}`}>
-          <img
-            src="/comodos/casa.jpg"
-            alt="A casa do Cárites: uma cabana de pedra e madeira com porta dupla, cercada de plantas"
-          />
-          <span className="login__luz" aria-hidden="true" />
-        </div>
-
-        {usuario ? (
-          <form className="login__form" onSubmit={entrar}>
-            <label htmlFor="senha">oi, {usuario.nome}! qual é a sua chave?</label>
-            <input
-              id="senha"
-              type="password"
-              className="campo"
-              value={senha}
-              onChange={(e) => setSenha(e.target.value)}
-              autoComplete="current-password"
-            />
-            <button
-              type="submit"
-              className="botao"
-              disabled={carregando || !senha}
-            >
-              {carregando ? "abrindo..." : "abrir a porta"}
-            </button>
-          </form>
-        ) : (
-          <p>clique no seu avatar</p>
-        )}
+        <span
+          className="lg-luz"
+          aria-hidden="true"
+          style={{
+            left: pct(PORTA.x),
+            top: pct(PORTA.y),
+            width: pct(PORTA.w),
+            height: pct(PORTA.h),
+          }}
+        />
 
         <button
+          ref={botaoPorta}
           type="button"
-          className="botao-link"
-          onClick={esqueciAChave}
-          disabled={carregando}
+          className="lr-objeto lg-porta"
+          aria-label="bater na porta"
+          onClick={() => setAberto(true)}
+          style={{
+            left: pct(PORTA.x),
+            top: pct(PORTA.y),
+            width: pct(PORTA.w),
+            height: pct(PORTA.h),
+          }}
         >
-          esqueceu a chave?
+          <span className="lr-rotulo">bater na porta</span>
         </button>
 
-        {erro && (
-          <p role="alert" className="alerta">
-            {erro}
-          </p>
-        )}
-        {mensagem && (
-          <p role="status" className="alerta">
-            {mensagem}
-          </p>
-        )}
+        <div className="lr-titulo">
+          <h1>Cárites</h1>
+          <p>toque na porta para entrar</p>
+        </div>
       </div>
-    </Janela>
+
+      {aberto && (
+        <div
+          className="lr-modal-fundo"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !carregando) fechar();
+          }}
+        >
+          <section
+            className="lr-painel lg-painel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lg-titulo-painel"
+          >
+            <header className="lr-painel__topo">
+              <h2 id="lg-titulo-painel">quem está chegando?</h2>
+              <button
+                ref={botaoFechar}
+                type="button"
+                className="lr-btn lr-fechar"
+                onClick={fechar}
+                disabled={carregando}
+                aria-label="Fechar janela"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="lr-painel__conteudo">
+              <div className="lg-avatares">
+                {usuarios.map((u) => (
+                  <button
+                    key={u.id}
+                    type="button"
+                    className="lg-avatar"
+                    onClick={() => escolher(u.id)}
+                    aria-pressed={usuarioId === u.id}
+                  >
+                    <img
+                      src={u.avatar}
+                      alt=""
+                      width="64"
+                      height="64"
+                      className="avatar-redondo"
+                    />
+                    <span>{u.nome}</span>
+                  </button>
+                ))}
+              </div>
+
+              {usuario ? (
+                <form className="lr-form" onSubmit={entrar}>
+                  <label htmlFor="senha">oi, {usuario.nome}! qual é a sua chave?</label>
+                  <input
+                    ref={campoSenha}
+                    id="senha"
+                    type="password"
+                    className="lr-campo"
+                    value={senha}
+                    onChange={(e) => setSenha(e.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="submit"
+                    className="lr-btn lr-btn--ativo"
+                    disabled={carregando || !senha}
+                  >
+                    {carregando ? "abrindo..." : "abrir a porta"}
+                  </button>
+                </form>
+              ) : (
+                <p className="lr-ajuda">clique no seu avatar</p>
+              )}
+
+              <button
+                type="button"
+                className="lr-link-btn"
+                onClick={esqueciAChave}
+                disabled={carregando}
+              >
+                esqueceu a chave?
+              </button>
+
+              {erro && (
+                <p role="alert" className="lr-erro">
+                  {erro}
+                </p>
+              )}
+              {mensagem && (
+                <p role="status" className="lr-ajuda">
+                  {mensagem}
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
   );
 }
 

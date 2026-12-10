@@ -217,7 +217,7 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, 
   }
 
   return (
-    <main className="lr-tela sc-tela" ref={tela} aria-label="Sala da casa">
+    <main className="lr-tela sc-tela tema-casa" ref={tela} aria-label="Sala da casa">
       <img className="lr-borrao" src={src} alt="" aria-hidden="true" />
 
       <div className="lr-quarto" ref={palco} style={{ ["--proporcao" as string]: proporcao }}>
