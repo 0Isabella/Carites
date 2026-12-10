@@ -143,7 +143,7 @@ const RODA_DO_ANO: Curiosidade[] = [
 const CENARIO_LISA: Cenario = {
   nomes: {
     todo: "to-do list", sobre: "sobre mim", janela: "janela das estrelas", planner: "planner",
-    diario: "diário de mídia", status: "cama · status", telescopio: "telescópio", pato: "patinho",
+    diario: "diário de mídia", status: "eu", telescopio: "telescópio", pato: "patinho",
     bichinhos: "bichinhos", correio: "caderno de cartas", notas: "bloco de notas", musica: "música", computador: "computador",
     porta: "porta", abajur: "abajur · luz do quarto", teto: "mobile de estrelas",
   },
@@ -159,7 +159,7 @@ const CENARIO_LISA: Cenario = {
 const CENARIO_MOONY: Cenario = {
   nomes: {
     todo: "bilhetes da parede · to-do", sobre: "cama · sobre mim", janela: "janela gótica · pedido à lua",
-    planner: "calendário das luas · planner", diario: "estante · diário de mídia", status: "balanço lunar · status",
+    planner: "calendário das luas · planner", diario: "estante · diário de mídia", status: "eu",
     telescopio: "luminária · fases da lua", pato: "gatinho preto", bichinhos: "bichinho da estante",
     correio: "caixa de correio", notas: "bloco de notas", musica: "música", computador: "computador", porta: "porta",
     abajur: "castiçal azul · luz do quarto", teto: "luzes e mobile",
@@ -176,7 +176,7 @@ const CENARIO_MOONY: Cenario = {
 const CENARIO_NYX: Cenario = {
   nomes: {
     todo: "cartões da parede · to-do", sobre: "espelho · sobre mim", janela: "janela · pedido ao sol",
-    planner: "calendário lunar · planner", diario: "estante · diário de mídia", status: "cama · status",
+    planner: "calendário lunar · planner", diario: "estante · diário de mídia", status: "eu",
     telescopio: "gramofone · roda do ano", pato: "amiguinho cogumelo", bichinhos: "plantas e cogumelos",
     correio: "caixa de correio", notas: "caderno", musica: "gramofone · música", computador: "computador", porta: "porta",
     abajur: "vela · luz do quarto", teto: "pisca-pisca e guirlanda",

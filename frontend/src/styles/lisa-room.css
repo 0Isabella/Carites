@@ -196,7 +196,7 @@
 .lr-modal-fundo {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: 100;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
@@ -467,13 +467,14 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 18% 12%, #6a3fb855, transparent 55%),
-    radial-gradient(ellipse at 88% 85%, #1d46a855, transparent 52%),
-    radial-gradient(circle at 72% 22%, #ff8fc433, transparent 30%),
-    linear-gradient(180deg, #0a0624, #120a35 60%, #1a0d3f);
+  background-image: linear-gradient(180deg, #05091a22, #05091a55), url("../assets/pc-lisa-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
-/* estrelas: pontinhos repetidos em duas camadas, uma delas cintila */
+/* O papel de parede da área de trabalho já traz o céu estrelado da cena. */
+.lr-pc__estrelas,
+.lr-pc__planeta { display: none; }
 .lr-pc__estrelas {
   position: absolute;
   inset: 0;
@@ -562,13 +563,12 @@
   place-items: center;
   font-size: 28px;
   color: #fff;
-  border: 2px solid #fff;
-  border-radius: 10px;
-  box-shadow: 0 3px 0 #0008;
-  text-shadow: none;
+  border: 2px solid #dce8ff;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #304c79, #172641);
+  box-shadow: 0 3px 0 #0008, inset 0 0 0 2px #ffffff22;
+  text-shadow: 1px 1px 0 #101a30;
 }
-.lr-pc__img--notas { background: linear-gradient(145deg, #5f7be0, #3b4fa6); }
-.lr-pc__img--musica { background: linear-gradient(145deg, #e57fb4, #9a4b8c); }
 
 .lr-pc__janela {
   position: absolute;
@@ -705,3 +705,142 @@
   --lr-papel: #fff0dc; --lr-suave: #ffe0c0; --lr-linha: #c78a5a; --lr-linha-suave: #f0cfae;
   --lr-escuro-ui: #1a0a02; --lr-ajuda-cor: #7a5a3e;
 }
+
+
+/* Jogos do computador da Lisa */
+.lr-jogo { display:flex; flex-direction:column; gap:10px; padding:8px; color:var(--lr-texto, #352d4b); }
+.lr-cobra-grade { display:grid; grid-template-columns:repeat(12,1fr); gap:2px; width:min(100%,300px); aspect-ratio:1; margin:auto; padding:6px; background:#17152b; border-radius:10px; }
+.lr-cobra-grade span { border-radius:3px; background:#292641; }
+.lr-cobra-grade .lr-cobra-corpo { background:#9ad5b0; box-shadow:inset 0 0 0 1px #477b65; }
+.lr-cobra-grade .lr-cobra-comida { background:#ff9eae; border-radius:50%; }
+.lr-velha-grade { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; width:min(100%,240px); margin:auto; }
+.lr-velha-casa { aspect-ratio:1; min-width:0; border:1px solid #c9bddc; border-radius:8px; background:#eee8f7; color:#a33d54; font:inherit; font-size:2rem; font-weight:700; cursor:pointer; }
+.lr-velha-casa--x { color:#55456d; }
+.lr-velha-casa:disabled { cursor:default; }
+.lr-minas-grade { display:grid; gap:3px; width:min(100%,330px); margin:auto; }
+.lr-mina-celula { aspect-ratio:1; min-width:0; border:1px solid #c9bddc; border-radius:4px; background:#eee8f7; color:#55456d; font-weight:700; cursor:pointer; }
+.lr-mina-celula:disabled { background:#d8d0e5; cursor:default; }
+.lr-mina-celula--aberta { background:#fffaf0 !important; border-color:#c9bddc; }
+.lr-mina-celula--bandeira { color:#a33d54; background:#f7e3e8; }
+.lr-minas-info { flex-wrap:wrap; }
+.lr-jogo .lr-ajuda { font-size:.82rem; }
+
+/* Celular pessoal da Lisa: reutiliza os mesmos aplicativos do computador,
+   em uma moldura vertical com navegação compacta. */
+.lr-monitor--celular {
+  width: min(430px, 94vw);
+  padding: 12px;
+  border-radius: 34px;
+  background: linear-gradient(145deg, var(--phone-frame, #343044), var(--phone-dark, #11101b) 55%, var(--phone-frame, #454052));
+  border: 4px solid var(--phone-accent, #090812);
+  box-shadow: 0 0 0 3px var(--phone-accent, #8d83a8), 0 22px 60px #000e, inset 0 1px 0 #ffffff35;
+}
+.lr-monitor--celular::before {
+  content: "";
+  display: block;
+  width: 76px;
+  height: 7px;
+  margin: 0 auto 8px;
+  border-radius: 8px;
+  background: #080711;
+  box-shadow: 0 0 0 1px #ffffff18;
+}
+.lr-monitor--celular .lr-pc--celular {
+  width: 100%;
+  height: min(690px, 76dvh);
+  min-height: 420px;
+  border: 2px solid #090812;
+  border-radius: 20px;
+  aspect-ratio: auto;
+}
+.lr-pc--celular .lr-pc__area {
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.lr-pc--celular .lr-pc__icones {
+  top: 14px;
+  left: 10px;
+  right: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  gap: 10px 4px;
+}
+.lr-pc--celular .lr-pc__icone {
+  width: 100%;
+  max-width: 94px;
+  min-width: 0;
+  font-size: 11px;
+}
+.lr-pc--celular .lr-pc__img {
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+}
+.lr-pc--celular .lr-pc__janela {
+  left: 8px !important;
+  top: 112px !important;
+  width: calc(100% - 16px);
+  max-height: calc(100% - 126px);
+  overflow: auto;
+}
+.lr-pc--celular .lr-pc__corpo {
+  max-height: 52dvh;
+  overflow: auto;
+  padding: 11px;
+  font-size: 14px;
+}
+.lr-pc--celular .lr-pc__barra {
+  min-height: 42px;
+  padding: 4px 6px;
+  gap: 5px;
+}
+.lr-pc--celular .lr-pc__iniciar {
+  min-width: 34px;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 0;
+}
+.lr-pc--celular .lr-pc__iniciar span { font-size: 17px; }
+.lr-pc--celular .lr-pc__tarefas { gap: 3px; }
+.lr-pc--celular .lr-pc__tarefa {
+  min-width: 28px;
+  max-width: 38px;
+  justify-content: center;
+  padding: 0 5px;
+  font-size: 0;
+}
+.lr-pc--celular .lr-pc__tarefa span { display: inline; font-size: 15px; }
+.lr-pc--celular .lr-pc__relogio { min-height: 28px; padding: 0 5px; font-size: 11px; }
+.lr-pc--celular .lr-pc__power { width: 30px; min-height: 30px; }
+@media (max-height: 600px) {
+  .lr-monitor--celular .lr-pc--celular { height: 72dvh; min-height: 0; }
+}
+
+/* Cada celular herda a paleta do quarto correspondente. */
+.lr-monitor--celular .lr-pc--celular {
+  border-color: var(--phone-accent, #8d83a8);
+  box-shadow: inset 0 0 0 1px #ffffff22;
+}
+.lr-pc--celular .lr-pc__img {
+  border-color: var(--phone-accent, #dce8ff);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--phone-accent, #304c79) 55%, #26344d), var(--phone-dark, #172641));
+}
+.lr-pc--celular .lr-pc__barra {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--phone-accent, #4b4170) 45%, #25233c), var(--phone-dark, #2c2450));
+  border-top-color: var(--phone-accent, #ffe28a);
+}
+.lr-pc--celular .lr-pc__iniciar {
+  color: var(--phone-dark, #2a1659);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--phone-accent, #ffe28a) 55%, #fff), var(--phone-accent, #ffb92e));
+  border-color: var(--phone-accent, #fff3c0);
+}
+.lr-pc--celular .lr-pc__janela--frente .lr-pc__titulo,
+.lr-pc--celular .lr-pc__menu p {
+  background: linear-gradient(90deg, var(--phone-dark, #3d2a7a), color-mix(in srgb, var(--phone-accent, #7652a5) 65%, var(--phone-dark, #3d2a7a)));
+}
+.lr-pc--celular .lr-pc__icone--sel,
+.lr-pc--celular .lr-pc__icone:focus-visible {
+  border-color: var(--phone-accent, #ffe28a);
+}
+.lr-pc--celular button:focus-visible { outline-color: var(--phone-accent, #ffe28a); }

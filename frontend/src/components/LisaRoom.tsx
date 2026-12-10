@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { DadosQuartoProvider, useDado, useEstadoDados } from "../lib/dadosQuarto";
 import { PROPORCAO_PADRAO, cenarioDe, layoutPadraoDe, type Area, type IdAcao, type Layout } from "../config/quartos";
@@ -478,11 +478,12 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
             if (e.target === e.currentTarget) fechar();
           }}
         >
-          {aberto === "computador" ? (
-            <section className="lr-monitor" role="dialog" aria-modal="true" aria-label={tituloDe(aberto, usuarioId)}>
+          {aberto === "computador" || aberto === "status" ? (
+            <section className={`lr-monitor ${aberto === "status" ? "lr-monitor--celular" : ""}`} style={aberto === "status" ? ({ "--phone-accent": cenario.cores.destaque, "--phone-dark": cenario.cores.escuro, "--phone-frame": identidade === "moony" ? "#26365b" : identidade === "nyx" ? "#60351f" : "#343044", "--phone-glow": cenario.cores.luz } as CSSProperties) : undefined} role="dialog" aria-modal="true" aria-label={tituloDe(aberto, identidade)}>
               <Painel
                 id={aberto}
                 usuarioId={usuarioId}
+                tema={identidade as "lisa" | "moony" | "nyx"}
                 ir={ir}
                 aoMudarNaoLidas={setNaoLidas}
                 aoPedirDesejo={() => soltar("janela", cenario.pedido.marca, 8)}
@@ -493,13 +494,14 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
           ) : (
           <section className="lr-painel" role="dialog" aria-modal="true" aria-labelledby="lr-titulo-painel">
             <header className="lr-painel__topo">
-              <h2 id="lr-titulo-painel">{tituloDe(aberto, usuarioId)}</h2>
+              <h2 id="lr-titulo-painel">{tituloDe(aberto, identidade)}</h2>
               <button ref={botaoFechar} className="lr-btn lr-fechar" onClick={fechar} aria-label="Fechar janela">×</button>
             </header>
             <div className="lr-painel__conteudo">
               <Painel
                 id={aberto}
                 usuarioId={usuarioId}
+                tema={identidade as "lisa" | "moony" | "nyx"}
                 ir={ir}
                 aoMudarNaoLidas={setNaoLidas}
                 aoPedirDesejo={() => soltar("janela", cenario.pedido.marca, 8)}

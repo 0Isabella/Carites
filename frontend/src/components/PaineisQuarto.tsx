@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type Ref } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type Ref } from "react";
 import { useDado } from "../lib/dadosQuarto";
 import Correio from "./Correio";
 import { cenarioDe, type Cenario } from "../config/quartos";
+import fundoLisa from "../assets/pc-lisa-bg.jpg";
+import fundoMoony from "../assets/background-Moony.png";
+import fundoNyx from "../assets/background-Nick.png";
 
 export type Destino = "sala" | "minha-porta" | "sair";
 
@@ -12,6 +15,7 @@ export type IdObjeto =
 interface Props {
   id: IdObjeto;
   usuarioId: string;
+  tema?: "lisa" | "moony" | "nyx";
   ir: (destino: Destino) => void;
   aoMudarNaoLidas: (n: number) => void;
   aoPedirDesejo: () => void;
@@ -258,23 +262,272 @@ function Musica() {
   );
 }
 
-type AppPc = "notas" | "musica";
+
+function JogoCobrinha() {
+  const tamanho = 12;
+  const [cobra, setCobra] = useState<number[]>([78, 77, 76]);
+  const [direcao, setDirecao] = useState(1);
+  const [comida, setComida] = useState(95);
+  const [pontos, setPontos] = useState(0);
+  const [rodando, setRodando] = useState(false);
+  const [fim, setFim] = useState(false);
+  const reiniciar = () => {
+    setCobra([78,77,76]); setDirecao(1); setComida(95);
+    setPontos(0); setFim(false); setRodando(true);
+  };
+  useEffect(() => {
+    const tecla = (e: globalThis.KeyboardEvent) => {
+      const mapa: Record<string, number> = { ArrowUp: -tamanho, w: -tamanho, ArrowDown: tamanho, s: tamanho, ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 };
+      const nova = mapa[e.key];
+      if (nova === undefined) return;
+      if (Math.abs(nova) === Math.abs(direcao)) return;
+      e.preventDefault(); setDirecao(nova);
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [direcao]);
+  useEffect(() => {
+    if (!rodando || fim) return;
+    const t = window.setInterval(() => {
+      setCobra((atual) => {
+        const cabeca = atual[0], prox = cabeca + direcao;
+        const x = cabeca % tamanho, nx = prox % tamanho;
+        const bateuParede = prox < 0 || prox >= tamanho*tamanho ||
+          (direcao === 1 && nx === 0) || (direcao === -1 && x === 0);
+        if (bateuParede || atual.includes(prox)) { setFim(true); setRodando(false); return atual; }
+        const comeu = prox === comida;
+        const nova = [prox, ...atual.slice(0, comeu ? atual.length : -1)];
+        if (comeu) {
+          setPontos((p) => p + 1);
+          let f = Math.floor(Math.random()*tamanho*tamanho);
+          while (nova.includes(f)) f = Math.floor(Math.random()*tamanho*tamanho);
+          setComida(f);
+        }
+        return nova;
+      });
+    }, Math.max(75, 190 - pontos*5));
+    return () => window.clearInterval(t);
+  }, [rodando, fim, direcao, comida, pontos]);
+  return <div className="lr-jogo">
+    <div className="lr-linha lr-entre"><b>🐍 Cobrinha</b><span>Pontos: {pontos}</span></div>
+    <div className="lr-cobra-grade" role="grid" aria-label="tabuleiro da cobrinha">
+      {Array.from({length:tamanho*tamanho},(_,i)=><span key={i} className={i===comida?"lr-cobra-comida":cobra.includes(i)?"lr-cobra-corpo": "lr-cobra-vazio"} />)}
+    </div>
+    <p className="lr-ajuda">{fim ? "Fim de jogo! Tente outra vez." : rodando ? "Use as setas ou WASD para mover." : "Comece uma partida e use as setas."}</p>
+    <button className="lr-btn lr-btn--ativo" onClick={reiniciar}>{fim ? "jogar novamente" : rodando ? "reiniciar" : "começar"}</button>
+  </div>;
+}
+
+function CampoMinado() {
+  const [fase, setFase] = useState(1);
+  const [lado, setLado] = useState(5);
+  const [minas, setMinas] = useState(7);
+  const [tabuleiro, setTabuleiro] = useState<number[]>([]);
+  const [abertas, setAbertas] = useState<number[]>([]);
+  const [bandeiras, setBandeiras] = useState<number[]>([]);
+  const [perdeu, setPerdeu] = useState(false);
+  const [venceu, setVenceu] = useState(false);
+  const [primeiroClique, setPrimeiroClique] = useState(true);
+  const [modoBandeira, setModoBandeira] = useState(false);
+
+  const sortearMinas = (l: number, quantidade: number, excluir?: number) => {
+    const pos = new Set<number>();
+    while (pos.size < quantidade) {
+      const sorteada = Math.floor(Math.random() * l * l);
+      if (sorteada !== excluir) pos.add(sorteada);
+    }
+    return [...pos];
+  };
+
+  const novoJogo = (nivel = fase) => {
+    const l = Math.min(10, 5 + Math.floor((nivel - 1) / 2));
+    const total = l * l;
+    const m = Math.min(total - 9, 5 + nivel * 2);
+    setLado(l);
+    setMinas(m);
+    setTabuleiro(sortearMinas(l, m));
+    setAbertas([]);
+    setBandeiras([]);
+    setPerdeu(false);
+    setVenceu(false);
+    setPrimeiroClique(true);
+    setModoBandeira(false);
+  };
+
+  useEffect(() => { novoJogo(1); }, []);
+
+  const vizinhos = (i: number, l = lado) => {
+    const x = i % l;
+    const y = Math.floor(i / l);
+    const r: number[] = [];
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if ((dx !== 0 || dy !== 0) && xx >= 0 && xx < l && yy >= 0 && yy < l) r.push(yy * l + xx);
+      }
+    }
+    return r;
+  };
+
+  const marcar = (i: number) => {
+    if (perdeu || venceu || abertas.includes(i)) return;
+    setBandeiras((atuais) => atuais.includes(i) ? atuais.filter((x) => x !== i) : [...atuais, i]);
+  };
+
+  const abrir = (i: number) => {
+    if (perdeu || venceu || abertas.includes(i)) return;
+    if (modoBandeira) { marcar(i); return; }
+    if (bandeiras.includes(i)) return;
+
+    // A primeira jogada nunca pode explodir: se cair numa mina, o tabuleiro é sorteado de novo sem ela.
+    let minasAtuais = tabuleiro;
+    if (primeiroClique) {
+      setPrimeiroClique(false);
+      if (minasAtuais.includes(i)) {
+        minasAtuais = sortearMinas(lado, minas, i);
+        setTabuleiro(minasAtuais);
+      }
+    }
+
+    if (minasAtuais.includes(i)) {
+      setPerdeu(true);
+      return;
+    }
+
+    // Regra clássica: ao abrir um espaço vazio, revela também os espaços vazios vizinhos
+    // e continua até alcançar as casas numeradas que cercam a região.
+    const reveladas = new Set(abertas);
+    const fila = [i];
+    while (fila.length) {
+      const atual = fila.shift()!;
+      if (reveladas.has(atual) || minasAtuais.includes(atual) || bandeiras.includes(atual)) continue;
+      reveladas.add(atual);
+      const quantidadeVizinhas = vizinhos(atual).filter((n) => minasAtuais.includes(n)).length;
+      if (quantidadeVizinhas === 0) {
+        for (const vizinho of vizinhos(atual)) {
+          if (!reveladas.has(vizinho) && !minasAtuais.includes(vizinho)) fila.push(vizinho);
+        }
+      }
+    }
+    const novasAbertas = [...reveladas];
+    setAbertas(novasAbertas);
+    if (novasAbertas.length === lado * lado - minas) setVenceu(true);
+  };
+
+  return <div className="lr-jogo">
+    <div className="lr-linha lr-entre"><b>💣 Campo minado</b><span>Fase {fase}</span></div>
+    <div className="lr-linha lr-entre lr-minas-info">
+      <span>💣 {minas}</span><span>⚑ {bandeiras.length}</span>
+      <button type="button" className={`lr-btn ${modoBandeira ? "lr-btn--ativo" : ""}`} aria-pressed={modoBandeira} onClick={() => setModoBandeira((ativo) => !ativo)} disabled={perdeu || venceu}>
+        {modoBandeira ? "modo revelar" : "modo bandeira"}
+      </button>
+    </div>
+    <p className="lr-ajuda">Abra todas as casas sem minas. Os números mostram quantas minas existem nas casas vizinhas. Clique com o botão direito ou use o modo bandeira para marcar.</p>
+    <div className="lr-minas-grade" style={{ gridTemplateColumns: `repeat(${lado}, 1fr)` }}>
+      {Array.from({ length: lado * lado }, (_, i) => {
+        const aberto = abertas.includes(i);
+        const bomba = tabuleiro.includes(i);
+        const n = vizinhos(i).filter((x) => tabuleiro.includes(x)).length;
+        const mostrarBomba = bomba && (perdeu || (venceu && bandeiras.includes(i)));
+        return <button key={i} type="button"
+          className={`lr-mina-celula ${aberto ? "lr-mina-celula--aberta" : ""} ${bandeiras.includes(i) ? "lr-mina-celula--bandeira" : ""}`}
+          disabled={aberto || perdeu || venceu}
+          aria-label={aberto ? (n ? `casa aberta, ${n} minas vizinhas` : "casa vazia aberta") : bandeiras.includes(i) ? "casa marcada com bandeira" : `casa fechada ${i + 1}`}
+          onContextMenu={(e) => { e.preventDefault(); marcar(i); }}
+          onClick={() => abrir(i)}>
+          {aberto ? (n || "") : mostrarBomba ? "💣" : bandeiras.includes(i) ? "⚑" : ""}
+        </button>;
+      })}
+    </div>
+    {(perdeu || venceu) && <p role="status">{perdeu ? "Ops! Você encontrou uma mina. As minas foram reveladas." : "Você encontrou todas as casas seguras! ✨"}</p>}
+    {venceu
+      ? <button className="lr-btn lr-btn--ativo" onClick={() => { const proxima = fase + 1; setFase(proxima); novoJogo(proxima); }}>próxima fase</button>
+      : <button className="lr-btn" onClick={() => novoJogo(fase)}>sortear outro tabuleiro</button>}
+    <p className="lr-ajuda">{lado}×{lado} · {minas} minas · {lado * lado - minas} casas seguras</p>
+  </div>;
+}
+
+function JogoVelha() {
+  const linhas = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const [casas, setCasas] = useState<string[]>(Array(9).fill(""));
+  const [placar, setPlacar] = useState({ voce: 0, pc: 0, empates: 0 });
+  const vencedorDe = (c: string[]) => {
+    for (const [a, b, d] of linhas) if (c[a] && c[a] === c[b] && c[a] === c[d]) return c[a];
+    return c.every((x) => x) ? "empate" : "";
+  };
+  const resultado = vencedorDe(casas);
+
+  const jogadaDoPc = (c: string[]) => {
+    const achar = (marca: string) => {
+      for (const l of linhas) {
+        const vazias = l.filter((i) => !c[i]);
+        if (vazias.length === 1 && l.filter((i) => c[i] === marca).length === 2) return vazias[0];
+      }
+      return -1;
+    };
+    const ganhar = achar("O");
+    if (ganhar >= 0) return ganhar;
+    const bloquear = achar("X");
+    if (bloquear >= 0) return bloquear;
+    if (!c[4]) return 4;
+    const livres = c.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0);
+    return livres[Math.floor(Math.random() * livres.length)];
+  };
+
+  const jogar = (i: number) => {
+    if (casas[i] || resultado) return;
+    const depoisDeVoce = [...casas];
+    depoisDeVoce[i] = "X";
+    let final = depoisDeVoce;
+    if (!vencedorDe(depoisDeVoce)) {
+      final = [...depoisDeVoce];
+      final[jogadaDoPc(depoisDeVoce)] = "O";
+    }
+    setCasas(final);
+    const r = vencedorDe(final);
+    if (r === "X") setPlacar((p) => ({ ...p, voce: p.voce + 1 }));
+    else if (r === "O") setPlacar((p) => ({ ...p, pc: p.pc + 1 }));
+    else if (r === "empate") setPlacar((p) => ({ ...p, empates: p.empates + 1 }));
+  };
+
+  return <div className="lr-jogo">
+    <div className="lr-linha lr-entre"><b>⭕ Jogo da velha</b><span>você {placar.voce} · pc {placar.pc} · empates {placar.empates}</span></div>
+    <div className="lr-velha-grade" role="grid" aria-label="tabuleiro do jogo da velha">
+      {casas.map((c, i) => (
+        <button key={i} type="button" className={`lr-velha-casa ${c === "X" ? "lr-velha-casa--x" : ""}`} disabled={!!c || !!resultado} aria-label={c ? `casa ${i + 1}: ${c}` : `casa ${i + 1} vazia`} onClick={() => jogar(i)}>{c}</button>
+      ))}
+    </div>
+    <p className="lr-ajuda" role="status">{resultado === "X" ? "Você ganhou! ✨" : resultado === "O" ? "O computador ganhou. Tente de novo!" : resultado === "empate" ? "Deu velha!" : "Sua vez: você é o X."}</p>
+    <button className="lr-btn lr-btn--ativo" onClick={() => setCasas(Array(9).fill(""))}>{resultado ? "jogar novamente" : "reiniciar"}</button>
+  </div>;
+}
+
+type AppPc = "status" | "notas" | "cobrinha" | "minas" | "velha" | "musica";
 const APPS_PC: Record<AppPc, { titulo: string; icone: string; legenda: string }> = {
   notas: { titulo: "bloco de notas", icone: "▤", legenda: "ideias e lembretes" },
   musica: { titulo: "músicas", icone: "♫", legenda: "o som do momento" },
+  cobrinha: { titulo: "jogo da cobrinha", icone: "〰", legenda: "um clássico para jogar" },
+  minas: { titulo: "campo minado", icone: "✣", legenda: "cada partida é diferente" },
+  velha: { titulo: "jogo da velha", icone: "✕", legenda: "X contra o computador" },
+  status: { titulo: "meu status", icone: "♡", legenda: "o que estou fazendo agora" },
 };
-const ORDEM_APPS: AppPc[] = ["notas", "musica"];
+const ORDEM_APPS: AppPc[] = ["status", "notas", "cobrinha", "minas", "velha", "musica"];
 const hora = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 /** Computador da Lisa: uma área de trabalho de verdade, com fundo de espaço,
  *  ícones, janelas que se arrastam e barra de tarefas. */
-function Computador({ aoDesligar, botaoDesligar }: { aoDesligar: () => void; botaoDesligar?: Ref<HTMLButtonElement> }) {
+function Computador({ aoDesligar, botaoDesligar, celular = false, tema = "lisa" }: { aoDesligar: () => void; botaoDesligar?: Ref<HTMLButtonElement>; celular?: boolean; tema?: "lisa" | "moony" | "nyx" }) {
   // a última da lista é a janela da frente
   const [abertas, setAbertas] = useState<AppPc[]>([]);
   const [minimizadas, setMinimizadas] = useState<AppPc[]>([]);
   const [posicao, setPosicao] = useState<Record<AppPc, { x: number; y: number }>>({
     notas: { x: 120, y: 24 },
     musica: { x: 170, y: 70 },
+    cobrinha: { x: 90, y: 35 },
+    minas: { x: 130, y: 55 },
+    velha: { x: 110, y: 45 },
+    status: { x: 170, y: 105 },
   });
   const [menu, setMenu] = useState(false);
   const [relogio, setRelogio] = useState(hora);
@@ -288,6 +541,14 @@ function Computador({ aoDesligar, botaoDesligar }: { aoDesligar: () => void; bot
   }, []);
 
   const frente = [...abertas].reverse().find((a) => !minimizadas.includes(a)) ?? null;
+  const fundoCelular = tema === "moony" ? fundoMoony : tema === "nyx" ? fundoNyx : fundoLisa;
+  const cores = cenarioDe(tema).cores;
+  const estiloCelular: CSSProperties = celular ? {
+    "--phone-accent": cores.destaque,
+    "--phone-dark": cores.escuro,
+    "--phone-frame": tema === "moony" ? "#26365b" : tema === "nyx" ? "#60351f" : "#343044",
+    "--phone-glow": cores.luz,
+  } as CSSProperties : {};
 
   function trazer(app: AppPc) {
     setAbertas((l) => [...l.filter((a) => a !== app), app]);
@@ -326,10 +587,11 @@ function Computador({ aoDesligar, botaoDesligar }: { aoDesligar: () => void; bot
   }
 
   return (
-    <div className="lr-pc" onKeyDown={(e) => { if (e.key === "Escape" && menu) { e.stopPropagation(); setMenu(false); } }}>
+    <div className={`lr-pc ${celular ? "lr-pc--celular" : ""}`} style={estiloCelular} onKeyDown={(e) => { if (e.key === "Escape" && menu) { e.stopPropagation(); setMenu(false); } }}>
       <div
         className="lr-pc__area"
         ref={area}
+        style={celular ? { backgroundImage: `linear-gradient(180deg, ${cores.escuro}22, ${cores.escuro}66), url("${fundoCelular}")`, backgroundPosition: tema === "lisa" ? "62% center" : "center center" } : undefined}
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) { setMenu(false); setSelecionado(null); }
         }}
@@ -375,17 +637,14 @@ function Computador({ aoDesligar, botaoDesligar }: { aoDesligar: () => void; bot
               <button type="button" className="lr-pc__ctl" onClick={() => alternar(app)} aria-label={`minimizar ${APPS_PC[app].titulo}`}>–</button>
               <button type="button" className="lr-pc__ctl lr-pc__ctl--x" onClick={() => fecharApp(app)} aria-label={`fechar ${APPS_PC[app].titulo}`}>×</button>
             </div>
-            <div className="lr-pc__corpo">{app === "notas" ? <Notas /> : <Musica />}</div>
+            <div className="lr-pc__corpo">{app === "notas" ? <Notas /> : app === "musica" ? <Musica /> : app === "cobrinha" ? <JogoCobrinha /> : app === "minas" ? <CampoMinado /> : app === "velha" ? <JogoVelha /> : <Status />}</div>
           </section>
         ))}
 
-        {abertas.length === 0 && (
-          <p className="lr-pc__oi">oi, Lisa ✦<small>abra um programa para começar</small></p>
-        )}
 
         {menu && (
           <div className="lr-pc__menu" role="menu">
-            <p>lisa.exe</p>
+            <p>{celular ? "lisa.phone" : "lisa.exe"}</p>
             {ORDEM_APPS.map((app) => (
               <button key={app} type="button" role="menuitem" onClick={() => abrir(app)}>
                 <span aria-hidden="true">{APPS_PC[app].icone}</span> {APPS_PC[app].titulo}
@@ -460,7 +719,7 @@ function Telescopio({ cenario }: { cenario: Cenario }) {
 
 const TITULOS_BASE: Record<IdObjeto, string> = {
   todo: "to-do list", sobre: "sobre mim", planner: "planner", diario: "diário de mídia",
-  status: "status", correio: "caixa de correio", notas: "bloco de notas",
+  status: "eu", correio: "caixa de correio", notas: "bloco de notas",
   musica: "música do momento", computador: "computador", porta: "porta", janela: "janela", telescopio: "curiosidades",
 };
 
@@ -468,18 +727,18 @@ export function tituloDe(id: IdObjeto, usuarioId: string): string {
   const c = cenarioDe(usuarioId);
   if (id === "janela") return c.titulos.janela;
   if (id === "telescopio") return c.titulos.telescopio;
-  if (id === "correio" || id === "computador") return c.nomes[id];
+  if (id === "correio" || id === "computador" || (id === "status" && usuarioId === "lisa")) return c.nomes[id];
   return TITULOS_BASE[id];
 }
 
-export default function Painel({ id, usuarioId, ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo, aoFechar, botaoFechar }: Props) {
-  const cenario = cenarioDe(usuarioId);
+export default function Painel({ id, usuarioId, tema = "lisa", ir, aoMudarNaoLidas, aoPedirDesejo, iniciarEscrevendo, aoFechar, botaoFechar }: Props) {
+  const cenario = cenarioDe(tema);
   switch (id) {
     case "todo": return <Todo />;
     case "sobre": return <Sobre />;
     case "planner": return <Planner />;
     case "diario": return <Diario />;
-    case "status": return <Status />;
+    case "status": return <Computador celular tema={tema} aoDesligar={aoFechar ?? (() => {})} botaoDesligar={botaoFechar} />;
     case "notas": return <Notas />;
     case "musica": return <Musica />;
     case "computador": return <Computador aoDesligar={aoFechar ?? (() => {})} botaoDesligar={botaoFechar} />;
