@@ -310,7 +310,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
     >
       <img className="lr-borrao" src={src} alt="" aria-hidden="true" />
 
-      <PalcoRolavel movel={movel} proporcao={proporcao} topo="cárites / meu quarto">
+      <PalcoRolavel movel={movel} proporcao={proporcao}>
       <div
         className="lr-quarto"
         ref={palco}
@@ -349,7 +349,7 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
           const a = layout(o.id);
           const estilo = {
             left: pct(a.x), top: pct(a.y), width: pct(a.w), height: pct(a.h),
-            zIndex: o.abaixo ? 1 : Math.max(2, camadasAtuais.indexOf(o.id) + 2),
+            zIndex: o.abaixo ? 1 : o.id === "porta" ? 40 : Math.max(2, camadasAtuais.indexOf(o.id) + 2),
           };
           if (editando) {
             return (

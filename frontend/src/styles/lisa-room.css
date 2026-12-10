@@ -861,6 +861,9 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  /* tudo o que está dentro do quarto fica numa camada só, abaixo das setas */
+  z-index: 0;
+  isolation: isolate;
 }
 .lr-rolagem--movel::-webkit-scrollbar { display: none; }
 .lr-tela--movel .lr-quarto {
@@ -872,23 +875,10 @@
 }
 .lr-barra--oculta { display: none; }
 
-.lr-topo-movel {
-  position: absolute;
-  top: 12px;
-  left: 16px;
-  z-index: 6;
-  margin: 0;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.1;
-  color: #fff6d6;
-  text-shadow: 2px 2px 0 var(--lr-ouro, #ffc21a), 4px 4px 0 #000;
-  pointer-events: none;
-}
 .lr-seta-movel {
   position: absolute;
   top: 42%;
-  z-index: 6;
+  z-index: 40;
   width: 44px;
   height: 52px;
   padding: 0 0 4px;
@@ -954,17 +944,14 @@
   border-radius: 10px;
 }
 
-/* janelas dos objetos no celular: folha que sobe de baixo, quase em tela cheia */
+/* janelas dos objetos no celular: no meio da tela */
 .lr-tela--movel .lr-modal-fundo {
-  padding: 0;
-  place-items: end stretch;
+  padding: 12px;
+  place-items: center;
 }
 .lr-tela--movel .lr-painel {
   width: 100%;
-  max-height: 92dvh;
-  border-width: 4px 0 0;
-  box-shadow: none;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  max-height: 86dvh;
 }
 .lr-tela--movel .lr-painel__conteudo { padding: 14px; }
 .lr-tela--movel .lr-campo,

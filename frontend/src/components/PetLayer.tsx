@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "../lib/supabase";
 
 type Pet = { id: string; label: string; x: number; y: number; w: number; h: number; initial: string };
@@ -52,7 +53,7 @@ export default function PetLayer({ room, pets, cats = false }: { room: "sala" | 
       style={{ position: "absolute", left: `${pet.x}%`, top: `${pet.y}%`, width: `${pet.w}%`, height: `${pet.h}%`, zIndex: 30, border: 0, background: "transparent", cursor: "pointer", color: "transparent" }}
       title={rows[pet.id]?.nome || pet.initial} />)}
     {hearts.map((heart) => <span key={heart.id} aria-hidden="true" style={{ position: "absolute", left: `${heart.x}%`, top: `${heart.y}%`, zIndex: 70, pointerEvents: "none", color: "#ff8eb8", fontSize: 25, textShadow: "0 2px 8px #3a164b", animation: "pet-heart-float 1.3s ease-out forwards" }}>♥</span>)}
-    {selected && <div role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelected(null); }} style={{ position: "absolute", inset: 0, zIndex: 80, background: "#08051dcc", display: "grid", placeItems: "center", padding: 18 }}>
+    {selected && createPortal(<div role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelected(null); }} style={{ position: "fixed", inset: 0, zIndex: 200, background: "#08051dcc", display: "grid", placeItems: "center", padding: 18 }}>
       <section role="dialog" aria-modal="true" aria-label="Painel do bichinho" style={{ width: "min(360px, 94%)", background: "#17112f", color: "#fff0c2", border: "1px solid #aa91ff", borderRadius: 14, padding: 20, boxShadow: "0 12px 40px #0009" }}>
         <button onClick={() => setSelected(null)} aria-label="Fechar" style={{ float: "right", background: "transparent", color: "inherit", border: 0, fontSize: 22 }}>×</button>
         <h2 style={{ marginTop: 0 }}>{rows[selected.id]?.nome || selected.initial}</h2>
@@ -65,6 +66,6 @@ export default function PetLayer({ room, pets, cats = false }: { room: "sala" | 
           {Object.keys(rows[selected.id]?.carinhos ?? {}).length > 0 && <p><strong>humano favorito: {humans[Object.entries(rows[selected.id].carinhos).sort((a,b) => b[1]-a[1])[0][0]] || "humano da casa"} ♥</strong></p>}
         </div>}
       </section>
-    </div>}
+    </div>, document.body)}
   </>;
 }

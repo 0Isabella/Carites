@@ -223,7 +223,7 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, 
     <main className={`lr-tela sc-tela tema-casa ${movel ? "lr-tela--movel" : ""}`} ref={tela} aria-label="Sala da casa">
       <img className="lr-borrao" src={src} alt="" aria-hidden="true" />
 
-      <PalcoRolavel movel={movel} proporcao={proporcao} topo="cárites / nossa sala">
+      <PalcoRolavel movel={movel} proporcao={proporcao}>
       <div className="lr-quarto" ref={palco} style={{ ["--proporcao" as string]: proporcao }}>
         <img
           className="lr-fundo"
@@ -297,7 +297,7 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, 
         ]} />
 
         <div className="lr-titulo">
-          <h1>nossa sala</h1>
+          <h1>sala</h1>
         </div>
       </div>
       </PalcoRolavel>

@@ -112,7 +112,7 @@ function Login({ aviso = "" }: LoginProps) {
     <main className={`lr-tela lg-tela tema-casa ${movel ? "lr-tela--movel" : ""}`} aria-label="Entrada da casa">
       <img className="lr-borrao" src={IMAGEM_CASA} alt="" aria-hidden="true" />
 
-      <PalcoRolavel movel={movel} proporcao={proporcao} topo="cárites" foco={PORTA.x + PORTA.w / 2}>
+      <PalcoRolavel movel={movel} proporcao={proporcao} foco={PORTA.x + PORTA.w / 2}>
       <div
         className={`lr-quarto lg-casa ${carregando ? "lg-casa--abrindo" : ""}`}
         style={{ ["--proporcao" as string]: proporcao }}

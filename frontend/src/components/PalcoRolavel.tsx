@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 interface PalcoRolavelProps {
   movel: boolean;
   proporcao: number;
-  topo?: string;
   /** ponto da cena (0 a 1, da esquerda para a direita) que aparece centralizado ao abrir */
   foco?: number;
   children: ReactNode;
@@ -11,9 +10,10 @@ interface PalcoRolavelProps {
 
 /** No computador não muda nada. No celular em pé, a cena ocupa a altura toda
  *  e rola para os lados, com setas, e um título fixo no topo. */
-export default function PalcoRolavel({ movel, proporcao, topo, foco = 0.5, children }: PalcoRolavelProps) {
+export default function PalcoRolavel({ movel, proporcao, foco = 0.5, children }: PalcoRolavelProps) {
   const rolagem = useRef<HTMLDivElement>(null);
   const [bordas, setBordas] = useState({ esq: false, dir: true });
+  const gesto = useRef({ x: 0, y: 0, rolagem: 0, arrastou: false });
 
   function atualizarBordas() {
     const r = rolagem.current;
@@ -43,10 +43,25 @@ export default function PalcoRolavel({ movel, proporcao, topo, foco = 0.5, child
         className={`lr-rolagem ${movel ? "lr-rolagem--movel" : ""}`}
         ref={rolagem}
         onScroll={movel ? atualizarBordas : undefined}
+        onPointerDownCapture={(e) => {
+          gesto.current = { x: e.clientX, y: e.clientY, rolagem: rolagem.current?.scrollLeft ?? 0, arrastou: false };
+        }}
+        onPointerMoveCapture={(e) => {
+          const g = gesto.current;
+          if (Math.abs(e.clientX - g.x) > 10 || Math.abs(e.clientY - g.y) > 10) g.arrastou = true;
+        }}
+        onClickCapture={(e) => {
+          const g = gesto.current;
+          const moveu = Math.abs((rolagem.current?.scrollLeft ?? 0) - g.rolagem) > 4;
+          if (movel && (g.arrastou || moveu)) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+          g.arrastou = false;
+        }}
       >
         {children}
       </div>
-      {movel && topo && <p className="lr-topo-movel">{topo}</p>}
       {movel && bordas.esq && (
         <button className="lr-seta-movel lr-seta-movel--esq" onClick={() => rolarPara(-1)} aria-label="ver o lado esquerdo">‹</button>
       )}
