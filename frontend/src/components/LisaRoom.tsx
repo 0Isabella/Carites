@@ -395,10 +395,21 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
           identidade === "lisa" ? [
             { id: "raposa", initial: "raposinha", label: "raposa de pelúcia", x: 35.0, y: 62.5, w: 7.5, h: 9 },
             { id: "pato", initial: "patinho", label: "pato de pelúcia", x: 58.0, y: 62.5, w: 7.5, h: 9 },
+            { id: "kim-dokja", initial: "Kim Dokja", label: "boneco do Kim Dokja", x: 7.0, y: 39.5, w: 4.7, h: 6.9 },
+            { id: "yoo-joonghyuk", initial: "Yoo Joonghyuk", label: "boneco do Yoo Joonghyuk", x: 12.1, y: 39.1, w: 3.9, h: 7.4 },
+            { id: "columbina", initial: "Columbina", label: "boneca da Columbina", x: 17.4, y: 39.7, w: 3.7, h: 7.6 },
+            { id: "furina", initial: "Furina", label: "boneca da Furina", x: 24.9, y: 38.9, w: 4.1, h: 10.7 },
+            { id: "venti", initial: "Venti", label: "boneco do Venti", x: 29.0, y: 39.1, w: 3.8, h: 10.4 },
+            { id: "hu-tao", initial: "Hu Tao", label: "boneca da Hu Tao", x: 27.5, y: 48.6, w: 4.5, h: 9.9 },
+            { id: "paimon", initial: "Paimon", label: "boneca da Paimon", x: 24.7, y: 51.6, w: 2.5, h: 6.0 },
+            { id: "patinho-prateleira", initial: "patinho da prateleira", label: "patinho da prateleira", x: 30.6, y: 54.0, w: 2.1, h: 3.2 },
+            { id: "cinnamonroll", initial: "Cinnamonroll", label: "Cinnamonroll", x: 42.1, y: 71.5, w: 4.7, h: 7.0 },
           ] : identidade === "moony" ? [
             { id: "bangue-la", initial: "Banguela", label: "Banguela · dragão do balanço", x: 52.5, y: 59.5, w: 9, h: 13 },
             { id: "dragao-estante", initial: "dragão da estante", label: "dragão da estante", x: 6.5, y: 72.5, w: 8, h: 9 },
             { id: "dragao-cama", initial: "dragão da cama", label: "dragão da cama", x: 81.0, y: 64.0, w: 16, h: 14 },
+            { id: "wangji", initial: "Lan Wangji", label: "pelúcia do Lan Wangji", x: 17.7, y: 68.5, w: 6.8, h: 16.2 },
+            { id: "wuxian", initial: "Wei Wuxian", label: "pelúcia do Wei Wuxian", x: 24.1, y: 68.5, w: 7.7, h: 13.4 },
           ] : [
             { id: "cogumelo", initial: "amiguinho cogumelo", label: "amiguinho cogumelo", x: 25.0, y: 64.0, w: 9, h: 12 },
             { id: "pelucia-1", initial: "pelúcia", label: "pelúcia do quarto", x: 79.0, y: 63.0, w: 9, h: 12 },
