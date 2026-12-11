@@ -11,6 +11,7 @@ import {
 import type { Usuario } from "../config/usuarios";
 import "../styles/lisa-room.css";
 import "../styles/sala-cena.css";
+import "../styles/jardim.css";
 
 type Janela = "mural" | "calendario" | "recordacoes" | "gato-1" | "gato-2";
 
@@ -19,6 +20,7 @@ interface SalaCenaProps {
   amigas: Usuario[];
   irParaQuarto: () => void;
   irParaPorta: (usuarioId: string) => void;
+  irParaJardim: () => void;
   sair: () => void;
   mural: ReactNode;
   calendario: ReactNode;
@@ -59,7 +61,7 @@ export default function SalaCena(props: SalaCenaProps) {
   );
 }
 
-function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, recordacoes }: SalaCenaProps) {
+function Cena({ eu, amigas, irParaQuarto, irParaPorta, irParaJardim, sair, mural, calendario, recordacoes }: SalaCenaProps) {
   const movel = useMovel();
   const { identidades } = useIdentidades();
   const [aberto, setAberto] = useState<Janela | null>(null);
@@ -296,7 +298,12 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, sair, mural, calendario, 
         <PetLayer room="sala" cats pets={[
           { id: "gato-1", initial: "primeiro gatinho", label: "gato da esquerda", x: 12.2, y: 73.5, w: 10.5, h: 12 },
           { id: "gato-2", initial: "segundo gatinho", label: "gato da direita", x: 77.2, y: 75, w: 10.5, h: 12 },
+          { id: "gato-3", initial: "terceiro gatinho", label: "gato tricolor do sofá", x: 29.2, y: 44.2, w: 5.6, h: 6.6 },
         ]} />
+
+        <button type="button" className="sc-seta-jardim" onClick={irParaJardim} aria-label="Ir para o jardim">
+          <span aria-hidden="true">➜</span><small>jardim</small>
+        </button>
 
         <div className="lr-titulo">
           <h1>sala</h1>

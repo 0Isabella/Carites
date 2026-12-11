@@ -8,11 +8,13 @@ import NovaSenha from "./pages/NovaSenha";
 import Sala from "./pages/Sala";
 import Quarto from "./pages/Quarto";
 import Porta from "./pages/Porta";
+import Jardim from "./pages/Jardim";
 import { IdentidadeProvider } from "./lib/identidade";
 
 type Tela =
   | { nome: "sala" }
   | { nome: "quarto" }
+  | { nome: "jardim" }
   | { nome: "porta"; usuarioId: string };
 
 function App() {
@@ -96,6 +98,14 @@ function App() {
     );
   }
 
+  if (tela.nome === "jardim") {
+    return (
+      <IdentidadeProvider>
+        <Jardim voltarParaSala={() => setTela({ nome: "sala" })} />
+      </IdentidadeProvider>
+    );
+  }
+
   if (tela.nome === "quarto") {
     return (
       <IdentidadeProvider>
@@ -133,6 +143,7 @@ function App() {
       eu={eu}
       irParaQuarto={() => setTela({ nome: "quarto" })}
       irParaPorta={(usuarioId) => setTela({ nome: "porta", usuarioId })}
+      irParaJardim={() => setTela({ nome: "jardim" })}
       sair={sair}
     />
     </IdentidadeProvider>

@@ -11,6 +11,7 @@ interface SalaProps {
   eu: Usuario;
   irParaQuarto: () => void;
   irParaPorta: (usuarioId: string) => void;
+  irParaJardim: () => void;
   sair: () => void;
 }
 
@@ -56,7 +57,7 @@ function dataLocalHoje() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function Sala({ eu, irParaQuarto, irParaPorta, sair }: SalaProps) {
+function Sala({ eu, irParaQuarto, irParaPorta, irParaJardim, sair }: SalaProps) {
   const { identidades } = useIdentidades();
   const hoje = new Date();
 
@@ -1086,6 +1087,7 @@ function editarRecordacao(recordacao: Recordacao) {
       amigas={amigas}
       irParaQuarto={irParaQuarto}
       irParaPorta={irParaPorta}
+      irParaJardim={irParaJardim}
       sair={sair}
       mural={secaoMural}
       calendario={secaoCalendario}
