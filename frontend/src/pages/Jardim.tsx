@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usuarios } from "../config/usuarios";
 import { supabase } from "../lib/supabase";
 import { useIdentidades } from "../lib/identidade";
+import { useMovel } from "../lib/useMovel";
+import PalcoRolavel from "../components/PalcoRolavel";
+import "../styles/lisa-room.css";
 import "../styles/jardim.css";
 
 type FlorId = "miosotis" | "gladiolo" | "mosquitinho" | "violeta" | "clematite";
@@ -42,6 +45,7 @@ const hojeLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sa
 interface JardimProps { voltarParaSala: () => void }
 
 export default function Jardim({ voltarParaSala }: JardimProps) {
+  const movel = useMovel();
   const { identidades } = useIdentidades();
   const [minhaAuthId, setMinhaAuthId] = useState("");
   const [perfis, setPerfis] = useState<Perfil[]>([]);
@@ -179,8 +183,17 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
     if (!e) await carregar();
   }
 
+  const topo = (
+    <header className="jardim-topo">
+      <button className="jardim-inventario" onClick={() => setAbaInventario(true)}>
+        🎁 inventário{novos > 0 && <span>{novos}</span>}
+      </button>
+    </header>
+  );
+
   return (
-    <main className="jardim-tela" aria-label="Jardim compartilhado">
+    <main className={`jardim-tela ${movel ? "jardim-tela--movel" : ""}`} aria-label="Jardim compartilhado">
+      <PalcoRolavel movel={movel} proporcao={1600 / 1018}>
       <div className="jardim-palco">
         <img className="jardim-fundo" src="/comodos/jardim.png" alt="Jardim com canteiros, flores e um portão" />
 
@@ -188,11 +201,7 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
           <span className="jardim-rotulo">voltar para a sala</span>
         </button>
 
-        <header className="jardim-topo">
-          <button className="jardim-inventario" onClick={() => setAbaInventario(true)}>
-            🎁 inventário{novos > 0 && <span>{novos}</span>}
-          </button>
-        </header>
+        {!movel && topo}
 
         {CANTEIROS.map((c) => {
           const p = plantaDoCanteiro(c.n);
@@ -232,6 +241,9 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
 
         <div className="jardim-titulo"><h1>jardim</h1><p>{comSede} {comSede === 1 ? "planta" : "plantas"} com sede</p></div>
       </div>
+      </PalcoRolavel>
+
+      {movel && topo}
 
       {carregando && <div className="jardim-aviso">regando as informações do jardim...</div>}
       {erro && !modal && <div className="jardim-toast" role="status">{erro}<button onClick={() => setErro("")}>×</button></div>}
