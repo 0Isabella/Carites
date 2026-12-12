@@ -123,3 +123,35 @@
 }
 .lr-tela--movel .lg-avatares { gap: 8px; }
 .lr-tela--movel .lg-avatar { width: 92px; min-height: 104px; }
+
+/* campo da chave com botão discreto de mostrar/esconder */
+.lg-senha {
+  position: relative;
+  display: flex;
+}
+.lg-senha__campo {
+  padding-right: 42px;
+}
+.lg-senha__ver {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lr-linha, #8c76a9);
+  opacity: 0.65;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lg-senha__ver:hover,
+.lg-senha__ver:focus-visible,
+.lg-senha__ver[aria-pressed="true"] {
+  opacity: 1;
+  color: var(--lr-primaria, #5b3f8f);
+}

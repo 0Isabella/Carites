@@ -334,28 +334,43 @@
 .jardim-presente--novo { background: #fff0c8; }
 .jardim-novo { color: #20325a; font-size: 11px; }
 
-/* Atalho da sala com a mesma linguagem dos botões do jardim. */
-.sc-seta-jardim {
+/* Setas da sala (jardim e sair): mesmo estilo das setas de ir para o lado. */
+.sc-seta-jardim,
+.sc-seta-sair {
   position: absolute;
   z-index: 8;
-  right: 1.5%;
   top: 43%;
   display: grid;
   justify-items: center;
   gap: 0;
-  min-width: 74px;
-  padding: 4px 7px 6px;
-  border: 2px solid #1d2c43;
-  background: #fffdf4;
-  color: #1d2c43;
+  min-width: 52px;
+  padding: 2px 8px 5px;
+  font: inherit;
+  color: var(--lr-destaque, #ffd84d);
+  background: #150a35e6;
+  border: 3px solid var(--lr-destaque, #ffd84d);
   cursor: pointer;
-  box-shadow: 3px 3px 0 #1d2c43;
-  text-shadow: none;
-  font-family: var(--fonte-pixel, "Courier New", monospace);
+  touch-action: manipulation;
 }
-.sc-seta-jardim span { font-family: Arial, sans-serif; font-size: clamp(24px, 4vw, 48px); line-height: 1; }
-.sc-seta-jardim small { color: #1d2c43; font: inherit; font-size: clamp(9px, 1vw, 13px); }
-.sc-seta-jardim:hover { background: #fff0bd; transform: translateX(3px); }
+.sc-seta-jardim { right: 1.5%; }
+.sc-seta-sair { left: 1.5%; }
+.sc-seta-jardim span,
+.sc-seta-sair span {
+  font-size: clamp(26px, 3cqw, 40px);
+  line-height: 1;
+  padding-bottom: 2px;
+}
+.sc-seta-jardim small,
+.sc-seta-sair small {
+  font: inherit;
+  font-size: clamp(10px, 1cqw, 13px);
+  line-height: 1;
+  color: inherit;
+}
+.sc-seta-jardim:hover, .sc-seta-jardim:focus-visible,
+.sc-seta-sair:hover, .sc-seta-sair:focus-visible {
+  background: var(--lr-primaria, #5b3f8f);
+}
 
 @media (max-width: 700px) {
   .jardim-tela { display: block; min-height: 100dvh; padding-top: 64px; }

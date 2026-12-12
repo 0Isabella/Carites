@@ -302,8 +302,14 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, irParaJardim, sair, mural
         ]} />
 
         <button type="button" className="sc-seta-jardim" onClick={irParaJardim} aria-label="Ir para o jardim">
-          <span aria-hidden="true">➜</span><small>jardim</small>
+          <span aria-hidden="true">›</span><small>jardim</small>
         </button>
+
+        {movel && (
+          <button type="button" className="sc-seta-sair" onClick={sair} aria-label="Sair da casa">
+            <span aria-hidden="true">‹</span><small>sair</small>
+          </button>
+        )}
 
         <div className="lr-titulo">
           <h1>sala</h1>
@@ -313,10 +319,7 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, irParaJardim, sair, mural
 
       {movel && (
         <BarraAtalhos
-          aoEscolher={(id, el) => {
-            if (id === "sair") sair();
-            else clicar(id as IdSala, el);
-          }}
+          aoEscolher={(id, el) => clicar(id as IdSala, el)}
           itens={[
             { id: "mural", rotulo: "mural", cor: "#ffd84d" },
             { id: "calendario", rotulo: "calendário", cor: "#c3a6ff" },
@@ -326,7 +329,6 @@ function Cena({ eu, amigas, irParaQuarto, irParaPorta, irParaJardim, sair, mural
               rotulo: u.id === eu.id ? "meu quarto" : `porta ${preposicaoDo(identidades[u.id]?.pronome ?? (u.id === "nyx" ? "ele/dele" : "ela/dela"))} ${identidades[u.id]?.nome ?? u.nome}`,
               cor: u.id === eu.id ? "#ff9eae" : "#8fd3ff",
             })),
-            { id: "sair", rotulo: "sair", cor: "#d6c7ff" },
           ]}
         />
       )}

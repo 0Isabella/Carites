@@ -82,7 +82,11 @@ export interface Atalho {
 /** Barra de atalhos de baixo, só no celular. */
 export function BarraAtalhos({ itens, aoEscolher }: { itens: Atalho[]; aoEscolher: (id: string, elemento: HTMLElement) => void }) {
   return (
-    <nav className="lr-nav-movel" aria-label="atalhos">
+    <nav
+      className="lr-nav-movel"
+      aria-label="atalhos"
+      style={{ ["--colunas" as string]: itens.length <= 4 ? itens.length : Math.ceil(itens.length / 2) }}
+    >
       {itens.map((a) => (
         <button key={a.id} className="lr-nav-movel__item" onClick={(e) => aoEscolher(a.id, e.currentTarget)}>
           <span className="lr-nav-movel__cor" style={{ background: a.cor }}>

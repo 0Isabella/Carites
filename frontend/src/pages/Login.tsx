@@ -24,6 +24,7 @@ function Login({ aviso = "" }: LoginProps) {
   const [aberto, setAberto] = useState(Boolean(aviso));
   const [usuarioId, setUsuarioId] = useState<string | null>(null);
   const [senha, setSenha] = useState("");
+  const [verSenha, setVerSenha] = useState(false);
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState(aviso);
   const [carregando, setCarregando] = useState(false);
@@ -55,6 +56,7 @@ function Login({ aviso = "" }: LoginProps) {
   function escolher(id: string) {
     setUsuarioId(id);
     setSenha("");
+    setVerSenha(false);
     setErro("");
     setMensagem("");
     // o campo só existe depois da escolha
@@ -216,15 +218,32 @@ function Login({ aviso = "" }: LoginProps) {
               {usuario ? (
                 <form className="lr-form" onSubmit={entrar}>
                   <label htmlFor="senha">oi, {usuario.nome}! qual é a sua chave?</label>
-                  <input
-                    ref={campoSenha}
-                    id="senha"
-                    type="password"
-                    className="lr-campo"
-                    value={senha}
-                    onChange={(e) => setSenha(e.target.value)}
-                    autoComplete="current-password"
-                  />
+                  <div className="lg-senha">
+                    <input
+                      ref={campoSenha}
+                      id="senha"
+                      type={verSenha ? "text" : "password"}
+                      className="lr-campo lg-senha__campo"
+                      value={senha}
+                      onChange={(e) => setSenha(e.target.value)}
+                      autoComplete="current-password"
+                    />
+                    <button
+                      type="button"
+                      className="lg-senha__ver"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setVerSenha((v) => !v)}
+                      aria-pressed={verSenha}
+                      aria-label={verSenha ? "esconder a chave" : "mostrar a chave"}
+                      title={verSenha ? "esconder a chave" : "mostrar a chave"}
+                    >
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                        <circle cx="12" cy="12" r="3" />
+                        {verSenha && <path d="M4 20L20 4" />}
+                      </svg>
+                    </button>
+                  </div>
                   <button
                     type="submit"
                     className="lr-btn lr-btn--ativo"
