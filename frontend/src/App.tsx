@@ -10,6 +10,7 @@ import Quarto from "./pages/Quarto";
 import Porta from "./pages/Porta";
 import Jardim from "./pages/Jardim";
 import { IdentidadeProvider } from "./lib/identidade";
+import { useMusica } from "./lib/musica";
 
 type Tela =
   | { nome: "sala" }
@@ -23,6 +24,7 @@ function App() {
   const [recuperando, setRecuperando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [tela, setTela] = useState<Tela>({ nome: "sala" });
+  const { entrar: entrarMusica, suspender: suspenderMusica } = useMusica();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -46,6 +48,13 @@ function App() {
       subscription.unsubscribe();
     };
   }, []);
+
+  // a música de fundo para quando a sessão acaba e volta se estava tocando quando a pessoa entrar de novo
+  const usuarioId = sessao?.user.id;
+  useEffect(() => {
+    if (usuarioId) entrarMusica(usuarioId);
+    else if (!carregando) suspenderMusica();
+  }, [usuarioId, carregando, entrarMusica, suspenderMusica]);
 
   async function sair() {
     const { error } = await supabase.auth.signOut();

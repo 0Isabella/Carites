@@ -6,6 +6,7 @@ import fundoLisa from "../assets/pc-lisa-bg.jpg";
 import fundoMoony from "../assets/background-Moony.png";
 import fundoNyx from "../assets/background-Nick.png";
 import { useIdentidades } from "../lib/identidade";
+import { useMusica } from "../lib/musica";
 
 export type Destino = "sala" | "minha-porta" | "sair";
 
@@ -85,6 +86,44 @@ function Todo() {
   );
 }
 
+/** Campo "música — artista" com botão que toca de fundo (o player fica em todas as telas). */
+function CampoMusica({ id, valor, aoMudar }: { id: string; valor: string; aoMudar: (v: string) => void }) {
+  const { tocar, estado, alternar } = useMusica();
+  return (
+    <div className="lr-linha-musica">
+      <input
+        id={id}
+        className="lr-campo"
+        value={valor}
+        onChange={(e) => aoMudar(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") tocar(valor);
+        }}
+        placeholder="música — artista"
+      />
+      <button
+        type="button"
+        className="lr-btn lr-btn--barra"
+        disabled={!valor.trim() || estado === "carregando"}
+        onClick={() => tocar(valor)}
+        aria-label="tocar essa música de fundo"
+      >
+        ▶
+      </button>
+      {(estado === "tocando" || estado === "pausado") && (
+        <button
+          type="button"
+          className="lr-btn lr-btn--barra"
+          onClick={alternar}
+          aria-label={estado === "tocando" ? "pausar a música" : "continuar a música"}
+        >
+          {estado === "tocando" ? "❚❚" : "continuar"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Sobre({ usuarioId }: { usuarioId: string }) {
   const [nomeSalvo, setNomeExibicao] = useDado("nomeExibicao", "");
   const [pronome, setPronome] = useDado<"ela/dela" | "ele/dele" | "elu/delu">("pronome", usuarioId === "nyx" ? "ele/dele" : "ela/dela");
@@ -105,7 +144,7 @@ function Sobre({ usuarioId }: { usuarioId: string }) {
         <option value="elu/delu">elu/delu</option>
       </select>
       <label htmlFor="lr-sobre-musica">música do momento</label>
-      <input id="lr-sobre-musica" className="lr-campo" value={musica} onChange={(e) => setMusica(e.target.value)} placeholder="música — artista" />
+      <CampoMusica id="lr-sobre-musica" valor={musica} aoMudar={setMusica} />
       <label htmlFor="lr-sobre-comidas">comidas favoritas</label>
       <input id="lr-sobre-comidas" className="lr-campo" value={comidas} onChange={(e) => setComidas(e.target.value)} placeholder="separe por vírgulas" />
       <label htmlFor="lr-sobre-desejos">lista de desejos</label>
@@ -270,8 +309,8 @@ function Musica() {
   return (
     <>
       <label htmlFor="lr-musica">tocando agora</label>
-      <input id="lr-musica" className="lr-campo" value={musica} onChange={(e) => setMusica(e.target.value)} placeholder="música — artista" />
-      <p className="lr-ajuda">aparece também em “sobre mim”.</p>
+      <CampoMusica id="lr-musica" valor={musica} aoMudar={setMusica} />
+      <p className="lr-ajuda">aperte ▶ para tocar de fundo e ❚❚ para pausar. aparece também em “sobre mim”.</p>
     </>
   );
 }

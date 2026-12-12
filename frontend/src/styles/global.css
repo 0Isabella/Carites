@@ -274,3 +274,45 @@ a {
   .capa { height: 140px; }
   .campo, textarea, input, select { font-size: 16px; }
 }
+
+/* ---- player de música de fundo (aparece em todas as telas) ---- */
+.mini-player {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 6px 8px 6px 12px;
+  border: 1px solid #aa91ff;
+  border-radius: 999px;
+  background: #17112fee;
+  color: #fff0c2;
+  font-size: 0.85rem;
+  box-shadow: 0 6px 20px #0007;
+}
+.mini-player--erro { border-color: #ff8e8e; }
+.mini-player__texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mini-player__btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: #a991ff;
+  color: #160d2d;
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+.mini-player__btn:focus-visible { outline: 2px solid #fff0c2; outline-offset: 2px; }
+.lr-linha-musica { display: flex; gap: 8px; align-items: stretch; }
+.lr-linha-musica .lr-campo { flex: 1; min-width: 0; }

@@ -531,9 +531,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  /* duas colunas de 3 ícones: o último app não fica escondido lá embaixo */
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, auto);
+  gap: 8px 6px;
 }
 .lr-pc__icone {
   width: 92px;
@@ -689,7 +691,7 @@
   .lr-monitor { padding: 6px; border-radius: 12px; }
   .lr-pc { height: 86dvh; }
   .lr-pc__janela { left: 6px !important; top: 6px !important; width: calc(100% - 12px); }
-  .lr-pc__icones { flex-direction: row; top: auto; bottom: 8px; left: 6px; }
+  .lr-pc__icones { display: flex; flex-wrap: wrap; flex-direction: row; top: auto; bottom: 8px; left: 6px; right: 6px; }
   .lr-pc__iniciar span + * { display: inline; }
   .lr-pc__tarefa span { display: none; }
 }
@@ -758,6 +760,8 @@
   background-repeat: no-repeat;
 }
 .lr-pc--celular .lr-pc__icones {
+  grid-auto-flow: row;
+  grid-template-rows: none;
   top: 14px;
   left: 10px;
   right: 10px;
