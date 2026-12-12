@@ -9,6 +9,7 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
+import { supabase } from "./supabase";
 
 // Player de música de fundo. Busca pelo nome ("música — artista") na API do
 // função do próprio site /api/buscar, com o Invidious de reserva (só para achar o vídeo) e toca o áudio pelo player oficial do
@@ -39,7 +40,7 @@ const INSTANCIAS: string[] = (() => {
 
 export type EstadoMusica = "parado" | "carregando" | "tocando" | "pausado" | "erro";
 
-interface Faixa {
+export interface Faixa {
   id: string;
   titulo: string;
   artista: string;
@@ -59,6 +60,12 @@ interface MusicaContexto {
   entrar: (usuarioId: string) => void;
   /** Chamado quando a sessão acaba: para o som, mas lembra que estava tocando. */
   suspender: () => void;
+  /** Músicas que a pessoa já tocou, da mais recente para a mais antiga. */
+  lista: Faixa[];
+  /** Toca de novo uma música da lista, sem buscar. Chamar direto de um clique. */
+  tocarFaixa: (faixa: Faixa) => void;
+  /** Tira uma música da lista. */
+  removerDaLista: (id: string) => void;
 }
 
 const Contexto = createContext<MusicaContexto | null>(null);
@@ -99,6 +106,106 @@ function gravarSalvo(usuarioId: string, valor: Salvo | null) {
     else localStorage.removeItem(chaveSalvo(usuarioId));
   } catch {
     /* sem armazenamento: só não retoma depois */
+  }
+}
+
+// Lista de músicas tocadas. Fica no Supabase (tabela musicas_salvas, veja
+// supabase/musicas_salvas.sql) e também neste navegador, como cópia: se o
+// Supabase falhar, a lista continua funcionando e sobe na próxima vez.
+const MAX_LISTA = 50;
+
+/** Música da lista, com o momento em que foi tocada pela última vez. */
+type Item = Faixa & { em: number };
+
+const chaveLista = (usuarioId: string) => `cantinho-musicas-${usuarioId}`;
+function lerLista(usuarioId: string): Item[] {
+  try {
+    const bruto = localStorage.getItem(chaveLista(usuarioId));
+    if (!bruto) return [];
+    const v = JSON.parse(bruto) as unknown;
+    if (!Array.isArray(v)) return [];
+    const agora = Date.now();
+    return v
+      .filter((f) => !!f && typeof f.id === "string" && typeof f.titulo === "string")
+      .map((f, i) => ({
+        id: f.id as string,
+        titulo: f.titulo as string,
+        artista: String(f.artista ?? ""),
+        // listas antigas não tinham a hora: mantém a ordem em que estavam
+        em: Number(f.em) || agora - (i + 1) * 1000,
+      }))
+      .slice(0, MAX_LISTA);
+  } catch {
+    return [];
+  }
+}
+function gravarLista(usuarioId: string, lista: Item[]) {
+  try {
+    localStorage.setItem(chaveLista(usuarioId), JSON.stringify(lista));
+  } catch {
+    /* sem armazenamento: a cópia local só dura até fechar a página */
+  }
+}
+
+/** Junta duas listas: cada música fica com a hora mais recente, da mais nova para a mais velha. */
+function mesclar(a: Item[], b: Item[]): Item[] {
+  const mapa = new Map<string, Item>();
+  for (const f of [...a, ...b]) {
+    const atual = mapa.get(f.id);
+    if (!atual || f.em > atual.em) mapa.set(f.id, f);
+  }
+  return [...mapa.values()].sort((x, y) => y.em - x.em).slice(0, MAX_LISTA);
+}
+
+const TABELA_MUSICAS = "musicas_salvas";
+
+async function nuvemLer(uid: string): Promise<Item[] | null> {
+  try {
+    const { data, error } = await supabase
+      .from(TABELA_MUSICAS)
+      .select("video_id, titulo, artista, tocada_em")
+      .eq("usuario_id", uid)
+      .order("tocada_em", { ascending: false })
+      .limit(MAX_LISTA);
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      id: String(r.video_id),
+      titulo: String(r.titulo),
+      artista: String(r.artista ?? ""),
+      em: Date.parse(String(r.tocada_em)) || 0,
+    }));
+  } catch (e) {
+    console.warn("[música] não consegui ler a lista do Supabase →", e);
+    return null;
+  }
+}
+
+async function nuvemGuardar(uid: string, itens: Item[]) {
+  if (!itens.length) return;
+  try {
+    const { error } = await supabase.from(TABELA_MUSICAS).upsert(
+      itens.map((f) => ({
+        usuario_id: uid,
+        video_id: f.id,
+        titulo: f.titulo,
+        artista: f.artista,
+        tocada_em: new Date(f.em).toISOString(),
+      })),
+      { onConflict: "usuario_id,video_id" },
+    );
+    if (error) throw error;
+  } catch (e) {
+    console.warn("[música] não consegui guardar no Supabase →", e);
+  }
+}
+
+async function nuvemTirar(uid: string, ids: string[]) {
+  if (!ids.length) return;
+  try {
+    const { error } = await supabase.from(TABELA_MUSICAS).delete().eq("usuario_id", uid).in("video_id", ids);
+    if (error) throw error;
+  } catch (e) {
+    console.warn("[música] não consegui tirar do Supabase →", e);
   }
 }
 
@@ -268,6 +375,54 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<EstadoMusica>("parado");
   const [faixa, setFaixa] = useState<Faixa | null>(null);
   const [mensagem, setMensagem] = useState("");
+  const [lista, setLista] = useState<Item[]>([]);
+  const listaRef = useRef<Item[]>([]);
+
+  const mudarLista = useCallback((nova: Item[]) => {
+    listaRef.current = nova;
+    setLista(nova);
+    if (usuario.current) gravarLista(usuario.current, nova);
+  }, []);
+
+  /** Põe a música no topo da lista (sem repetir) e guarda no Supabase. */
+  const guardar = useCallback(
+    (f: Faixa) => {
+      const item: Item = { id: f.id, titulo: f.titulo, artista: f.artista, em: Date.now() };
+      const todas = [item, ...listaRef.current.filter((x) => x.id !== f.id)];
+      mudarLista(todas.slice(0, MAX_LISTA));
+      const uid = usuario.current;
+      if (!uid) return;
+      void nuvemGuardar(uid, [item]);
+      void nuvemTirar(uid, todas.slice(MAX_LISTA).map((x) => x.id));
+    },
+    [mudarLista],
+  );
+
+  const removerDaLista = useCallback(
+    (id: string) => {
+      mudarLista(listaRef.current.filter((x) => x.id !== id));
+      if (usuario.current) void nuvemTirar(usuario.current, [id]);
+    },
+    [mudarLista],
+  );
+
+  /** Junta a lista deste navegador com a do Supabase (outros aparelhos, músicas antigas). */
+  const sincronizar = useCallback(
+    async (uid: string) => {
+      const remoto = await nuvemLer(uid);
+      if (!remoto || usuario.current !== uid) return;
+      const locais = listaRef.current;
+      const mesclada = mesclar(locais, remoto);
+      mudarLista(mesclada);
+      const soLocal = mesclada.filter((f) => {
+        const r = remoto.find((x) => x.id === f.id);
+        return !r || f.em > r.em;
+      });
+      void nuvemGuardar(uid, soLocal);
+      void nuvemTirar(uid, remoto.filter((r) => !mesclada.some((m) => m.id === r.id)).map((r) => r.id));
+    },
+    [mudarLista],
+  );
 
   // Cria o player do YouTube escondido, uma vez só.
   useEffect(() => {
@@ -325,6 +480,8 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
   const suspender = useCallback(() => {
     suspendendo.current = true; // a pausa de agora não conta como "o usuário pausou"
     usuario.current = null;
+    listaRef.current = [];
+    setLista([]);
     esvaziar();
   }, [esvaziar]);
 
@@ -344,7 +501,7 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
 
   /** Tenta cada candidato até algum tocar. */
   const reproduzir = useCallback(
-    async (meu: number, candidatos: Faixa[]): Promise<string> => {
+    async (meu: number, candidatos: Faixa[], salvar = false): Promise<string> => {
       let p: PlayerYT;
       try {
         p = await (pronto.current ?? Promise.reject(new Error("sem player")));
@@ -358,6 +515,7 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
           const r = await tentarFaixa(p, c.id, ouvinte);
           if (meu !== pedido.current) return "";
           setFaixa(c);
+          if (salvar) guardar(c);
           if (r === "ok") {
             setEstado("tocando");
           } else {
@@ -372,7 +530,7 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
       }
       return motivo || "sem resposta";
     },
-    [esperarClique],
+    [esperarClique, guardar],
   );
 
   const tocar = useCallback(
@@ -415,11 +573,31 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
           .slice(0, 4)
           .map((v) => ({ id: v.videoId, titulo: v.title, artista: v.author }));
 
-        const r = await reproduzir(meu, candidatos);
+        const r = await reproduzir(meu, candidatos, true);
         if (r === "ok" || meu !== pedido.current) return;
         setEstado("erro");
         setMensagem(`não consegui tocar agora (${r}).`);
       })();
+    },
+    [reproduzir],
+  );
+
+  const tocarFaixa = useCallback(
+    (f: Faixa) => {
+      const meu = ++pedido.current;
+      aguardandoClique.current = false;
+      suspendendo.current = false;
+      ouvinte.current = null;
+      player.current?.stopVideo();
+      setEstado("carregando");
+      setFaixa(f);
+      setMensagem("");
+      void reproduzir(meu, [f], true).then((r) => {
+        if (r === "ok" || meu !== pedido.current) return;
+        setFaixa(null);
+        setEstado("erro");
+        setMensagem(`não consegui tocar essa música agora (${r}).`);
+      });
     },
     [reproduzir],
   );
@@ -429,6 +607,10 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
       if (usuario.current === usuarioId) return;
       usuario.current = usuarioId;
       suspendendo.current = false;
+      const guardadas = lerLista(usuarioId);
+      listaRef.current = guardadas;
+      setLista(guardadas);
+      void sincronizar(usuarioId);
       const salvo = lerSalvo(usuarioId);
       if (!salvo?.tocando) return;
       const meu = ++pedido.current;
@@ -441,7 +623,7 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
         setMensagem(`não consegui retomar a música (${r}).`);
       });
     },
-    [reproduzir],
+    [reproduzir, sincronizar],
   );
 
   const alternar = useCallback(() => {
@@ -471,8 +653,8 @@ export function MusicaProvider({ children }: { children: ReactNode }) {
   }, [estado]);
 
   const valor = useMemo(
-    () => ({ estado, faixa, mensagem, tocar, alternar, parar, entrar, suspender }),
-    [estado, faixa, mensagem, tocar, alternar, parar, entrar, suspender],
+    () => ({ estado, faixa, mensagem, tocar, alternar, parar, entrar, suspender, lista, tocarFaixa, removerDaLista }),
+    [estado, faixa, mensagem, tocar, alternar, parar, entrar, suspender, lista, tocarFaixa, removerDaLista],
   );
 
   return (

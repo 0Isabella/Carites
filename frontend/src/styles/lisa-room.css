@@ -964,3 +964,38 @@
 .lr-tela--movel .lr-notas,
 .lr-tela--movel .lr-frase-form input { font-size: 16px; }
 .lr-tela--movel .lr-btn { min-height: 46px; }
+
+/* lista de músicas já tocadas */
+.lr-musicas-titulo { margin: 14px 0 6px; font-size: 1.05em; }
+.lr-lista--musicas { max-height: 260px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.lr-musica-item {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lr-musica-item small { opacity: 0.7; }
+.lr-musica-item:hover, .lr-musica-item:focus-visible { text-decoration: underline; }
+.lr-musica-item:disabled { cursor: wait; opacity: 0.6; }
+.lr-musica-item--atual { font-weight: bold; color: var(--lr-primaria, #5b3f8f); }
+.lr-musica-tirar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--lr-linha, #8c76a9);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.lr-musica-tirar:hover, .lr-musica-tirar:focus-visible { color: #b3263e; }

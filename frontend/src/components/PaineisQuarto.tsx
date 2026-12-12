@@ -304,6 +304,46 @@ function Notas() {
   );
 }
 
+function ListaMusicas() {
+  const { lista, faixa, estado, tocarFaixa, removerDaLista } = useMusica();
+  return (
+    <>
+      <h3 className="lr-musicas-titulo">minhas músicas</h3>
+      {lista.length === 0 ? (
+        <p className="lr-ajuda">as músicas que você tocar ficam guardadas aqui para tocar de novo.</p>
+      ) : (
+        <ul className="lr-lista lr-lista--musicas">
+          {lista.map((m) => {
+            const atual = faixa?.id === m.id && (estado === "tocando" || estado === "pausado");
+            return (
+              <li key={m.id} className="lr-lista__item">
+                <button
+                  type="button"
+                  className={`lr-musica-item ${atual ? "lr-musica-item--atual" : ""}`}
+                  onClick={() => tocarFaixa(m)}
+                  disabled={estado === "carregando"}
+                  title={`${m.titulo} · ${m.artista}`}
+                >
+                  <span aria-hidden="true">{atual ? "♫" : "▶"}</span> {m.titulo}
+                  {m.artista && <small> · {m.artista}</small>}
+                </button>
+                <button
+                  type="button"
+                  className="lr-musica-tirar"
+                  onClick={() => removerDaLista(m.id)}
+                  aria-label={`tirar ${m.titulo} da lista`}
+                >
+                  ×
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </>
+  );
+}
+
 function Musica() {
   const [musica, setMusica] = useDado("musica", "");
   return (
@@ -311,6 +351,7 @@ function Musica() {
       <label htmlFor="lr-musica">tocando agora</label>
       <CampoMusica id="lr-musica" valor={musica} aoMudar={setMusica} />
       <p className="lr-ajuda">aperte ▶ para tocar de fundo e ❚❚ para pausar. aparece também em “sobre mim”.</p>
+      <ListaMusicas />
     </>
   );
 }
