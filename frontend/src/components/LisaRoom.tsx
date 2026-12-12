@@ -412,8 +412,20 @@ function Quarto({ usuarioId, nome = "Lisa", imagem, imagemReserva, cenarioId, ao
             { id: "wuxian", initial: "Wei Wuxian", label: "pelúcia do Wei Wuxian", x: 24.1, y: 68.5, w: 7.7, h: 13.4 },
           ] : [
             { id: "cogumelo", initial: "amiguinho cogumelo", label: "amiguinho cogumelo", x: 25.0, y: 64.0, w: 9, h: 12 },
-            { id: "pelucia-1", initial: "pelúcia", label: "pelúcia do quarto", x: 79.0, y: 63.0, w: 9, h: 12 },
-            { id: "pelucia-2", initial: "pelúcia", label: "outra pelúcia", x: 86.0, y: 66.0, w: 8, h: 10 },
+            // pelúcias da estante (Hilda, Puppycat, Bee) e do pisca-pisca do teto
+            { id: "hilda", initial: "Hilda", label: "Hilda", x: 64.9, y: 48.0, w: 2.8, h: 8.0 },
+            { id: "puppycat", initial: "Puppycat", label: "Puppycat", x: 70.3, y: 50.7, w: 2.2, h: 4.7 },
+            { id: "bee", initial: "Bee", label: "Bee", x: 72.4, y: 45.5, w: 3.5, h: 10.0 },
+            { id: "nimona", initial: "Nimona", label: "Nimona", x: 6.2, y: 3.7, w: 6.4, h: 9.3 },
+            { id: "aggretsuko", initial: "Aggretsuko", label: "Aggretsuko", x: 13.8, y: 5.6, w: 3.7, h: 6.9 },
+            { id: "ekko", initial: "Ekko", label: "Ekko", x: 30.9, y: 2.6, w: 3.4, h: 7.8 },
+            { id: "misha", initial: "Misha", label: "Misha", x: 35.0, y: 4.2, w: 3.5, h: 7.5 },
+            { id: "jinx", initial: "Jinx", label: "Jinx", x: 38.7, y: 3.1, w: 4.2, h: 7.3 },
+            { id: "caitlyn", initial: "Caitlyn", label: "Caitlyn", x: 59.1, y: 3.2, w: 3.3, h: 7.0 },
+            { id: "vi", initial: "Vi", label: "Vi", x: 62.3, y: 4.4, w: 3.6, h: 7.0 },
+            { id: "poro", initial: "Poro", label: "Poro", x: 66.9, y: 7.1, w: 2.2, h: 3.0 },
+            { id: "hikaru", initial: "Hikaru", label: "Hikaru", x: 84.3, y: 6.2, w: 3.1, h: 6.9 },
+            { id: "yoshiki", initial: "Yoshiki", label: "Yoshiki", x: 87.9, y: 6.2, w: 3.1, h: 6.8 },
           ]
         } />
 

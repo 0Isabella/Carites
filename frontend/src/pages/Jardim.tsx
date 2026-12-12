@@ -11,6 +11,8 @@ type Planta = {
 };
 type Perfil = { id: string; nome: string };
 type Presente = { id: string; flor: FlorId; de_id: string; para_id: string; bilhete: string | null; criado_em: string; lido: boolean };
+type Canteiro = { n: number; x: number; y: number; w: number; h: number };
+type Modal = { tipo: "plantar"; canteiro: number } | { tipo: "presente"; planta: Planta } | null;
 
 const FLORES: { id: FlorId; nome: string; frase: string }[] = [
   { id: "miosotis", nome: "miosótis", frase: "para lembrar de você" },
@@ -19,7 +21,20 @@ const FLORES: { id: FlorId; nome: string; frase: string }[] = [
   { id: "violeta", nome: "violeta", frase: "amizade para a vida toda" },
   { id: "clematite", nome: "clematite", frase: "coragem e brilho" },
 ];
-const CANTEIROS = [1, 2, 3, 4, 5, 6];
+
+// posições em % da imagem do jardim (1600 × 1018)
+const CANTEIROS: Canteiro[] = [
+  { n: 1, x: 14.94, y: 42.93, w: 15.56, h: 10.12 },
+  { n: 2, x: 42.25, y: 42.93, w: 15.56, h: 10.12 },
+  { n: 3, x: 69.5, y: 42.93, w: 15.56, h: 10.12 },
+  { n: 4, x: 14.94, y: 64.64, w: 15.56, h: 10.12 },
+  { n: 5, x: 42.25, y: 64.64, w: 15.56, h: 10.12 },
+  { n: 6, x: 69.5, y: 64.64, w: 15.56, h: 10.12 },
+  { n: 7, x: 25.13, y: 82.91, w: 16.71, h: 15.32 },
+  { n: 8, x: 41.84, y: 82.91, w: 16.71, h: 15.32 },
+  { n: 9, x: 58.55, y: 82.91, w: 16.71, h: 15.32 },
+];
+
 const ESTAGIOS = ["semente", "broto", "botao", "florida"] as const;
 const caminhoSprite = (flor: FlorId, regas: number) => `/jardim/flores/${flor}-${ESTAGIOS[Math.min(regas, 3)]}.png`;
 const hojeLocal = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -34,12 +49,14 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
   const [presentes, setPresentes] = useState<Presente[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [canteiroAtivo, setCanteiroAtivo] = useState<number | null>(null);
+  const [menu, setMenu] = useState<number | null>(null);
+  const [confirmandoRetirar, setConfirmandoRetirar] = useState(false);
+  const [modal, setModal] = useState<Modal>(null);
   const [florEscolhida, setFlorEscolhida] = useState<FlorId | null>(null);
   const [destinatario, setDestinatario] = useState("");
   const [bilhete, setBilhete] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [abaPresentes, setAbaPresentes] = useState(false);
+  const [abaInventario, setAbaInventario] = useState(false);
 
   const perfilPorId = useMemo(() => new Map(perfis.map((p) => [p.id, p])), [perfis]);
   const usuarioInternoPorAuth = useMemo(() => {
@@ -85,38 +102,75 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
     return () => { void supabase.removeChannel(canal); };
   }, [carregar]);
 
+  useEffect(() => {
+    if (menu === null) return;
+    const fora = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest(".jardim-menu, .jardim-canteiro")) setMenu(null);
+    };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(null); };
+    document.addEventListener("pointerdown", fora);
+    window.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("pointerdown", fora); window.removeEventListener("keydown", tecla); };
+  }, [menu]);
+
+  useEffect(() => { setConfirmandoRetirar(false); }, [menu]);
+
   const plantaDoCanteiro = (n: number) => plantas.find((p) => p.canteiro === n);
-  const plantaSelecionada = canteiroAtivo ? plantaDoCanteiro(canteiroAtivo) : undefined;
   const podeRegar = (p: Planta) => p.regas < 3 && p.ultima_rega !== hojeLocal();
   const nomeFlor = (id: FlorId) => FLORES.find((f) => f.id === id)?.nome ?? id;
+  const comSede = plantas.filter(podeRegar).length;
+  const novos = presentes.filter((p) => !p.lido).length;
+  const canteiroDoMenu = CANTEIROS.find((c) => c.n === menu);
+  const plantaDoMenu = menu ? plantaDoCanteiro(menu) : undefined;
+  const fecharModal = () => { setModal(null); setFlorEscolhida(null); setDestinatario(""); setBilhete(""); setErro(""); };
+
+  function clicarCanteiro(n: number) {
+    setErro("");
+    if (plantaDoCanteiro(n)) { setMenu(menu === n ? null : n); return; }
+    setMenu(null); setFlorEscolhida(null); setModal({ tipo: "plantar", canteiro: n });
+  }
 
   async function plantar(flor: FlorId) {
-    if (!canteiroAtivo || !minhaAuthId) return;
+    if (modal?.tipo !== "plantar" || !minhaAuthId) return;
     setEnviando(true); setErro("");
-    const { error: e } = await supabase.from("jardim_plantas").insert({ canteiro: canteiroAtivo, plantador_id: minhaAuthId, flor, regas: 0 });
+    const { error: e } = await supabase.from("jardim_plantas").insert({ canteiro: modal.canteiro, plantador_id: minhaAuthId, flor, regas: 0 });
     setEnviando(false);
     if (e) { setErro(e.code === "23505" ? "Este canteiro acabou de ser ocupado." : "Não foi possível plantar. Tente novamente."); console.error(e); return; }
-    setFlorEscolhida(null); setCanteiroAtivo(null); await carregar();
+    fecharModal(); await carregar();
   }
 
   async function regar(p: Planta) {
     setEnviando(true); setErro("");
     const { data, error: e } = await supabase.rpc("regar_planta_jardim", { p_planta_id: p.id });
-    setEnviando(false);
+    setEnviando(false); setMenu(null);
     if (e) { setErro(e.message.includes("ja_regada") ? "Essa flor já recebeu água hoje. Volte amanhã!" : "Não foi possível regar a flor."); console.error(e); return; }
     await carregar();
     if (data?.regas === 3) setErro("A flor abriu! Que linda. 🌸");
   }
 
+  async function retirar(p: Planta) {
+    setEnviando(true); setErro("");
+    const { error: e } = await supabase.rpc("retirar_planta_jardim", { p_planta_id: p.id });
+    setEnviando(false); setMenu(null);
+    if (e) { setErro("Não foi possível retirar a planta. Só quem plantou pode retirar."); console.error(e); return; }
+    await carregar();
+  }
+
+  function abrirPresente(p: Planta) {
+    setMenu(null); setErro("");
+    setDestinatario(perfis.find((x) => x.id !== minhaAuthId)?.id ?? "");
+    setModal({ tipo: "presente", planta: p });
+  }
+
   async function presentear() {
-    if (!plantaSelecionada || !destinatario) return;
+    if (modal?.tipo !== "presente" || !destinatario) return;
     setEnviando(true); setErro("");
     const { error: e } = await supabase.rpc("presentear_planta_jardim", {
-      p_planta_id: plantaSelecionada.id, p_para_id: destinatario, p_bilhete: bilhete.trim() || null,
+      p_planta_id: modal.planta.id, p_para_id: destinatario, p_bilhete: bilhete.trim() || null,
     });
     setEnviando(false);
     if (e) { setErro("Não foi possível enviar o presente. Confira se a flor está florida e tente novamente."); console.error(e); return; }
-    setCanteiroAtivo(null); setDestinatario(""); setBilhete(""); await carregar();
+    fecharModal(); await carregar();
   }
 
   async function marcarPresenteLido(presente: Presente) {
@@ -129,19 +183,24 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
     <main className="jardim-tela" aria-label="Jardim compartilhado">
       <div className="jardim-palco">
         <img className="jardim-fundo" src="/comodos/jardim.png" alt="Jardim com canteiros, flores e um portão" />
+
+        <button type="button" className="jardim-portao" onClick={voltarParaSala} aria-label="Voltar para a sala">
+          <span className="jardim-rotulo">voltar para a sala</span>
+        </button>
+
         <header className="jardim-topo">
-          <button className="jardim-botao" onClick={voltarParaSala}>← voltar para a sala</button>
-          <div className="jardim-acoes-topo">
-            <button className="jardim-botao" onClick={async () => { for (const p of plantas.filter(podeRegar)) await regar(p); }}>💧 regar todas ({plantas.filter(podeRegar).length})</button>
-            <button className="jardim-botao" onClick={() => setAbaPresentes(true)}>🎁 presentes ({presentes.filter((p) => !p.lido).length} novos)</button>
-            <button className="jardim-botao" onClick={voltarParaSala}>sair do jardim</button>
-          </div>
+          <button className="jardim-inventario" onClick={() => setAbaInventario(true)}>
+            🎁 inventário{novos > 0 && <span>{novos}</span>}
+          </button>
         </header>
 
-        {CANTEIROS.map((n) => {
-          const p = plantaDoCanteiro(n);
+        {CANTEIROS.map((c) => {
+          const p = plantaDoCanteiro(c.n);
           return (
-            <button key={n} className={`jardim-canteiro jardim-canteiro--${n} ${p ? "tem-planta" : ""}`} onClick={() => { setCanteiroAtivo(n); setFlorEscolhida(null); setErro(""); }} aria-label={p ? `${nomeFlor(p.flor)}, plantada por ${nomeDe(p.plantador_id)}` : `canteiro ${n}, plantar`}>
+            <button key={c.n} className={`jardim-canteiro ${p ? "tem-planta" : ""} ${menu === c.n ? "ativo" : ""}`}
+              style={{ left: `${c.x}%`, top: `${c.y}%`, width: `${c.w}%`, height: `${c.h}%` }}
+              onClick={() => clicarCanteiro(c.n)}
+              aria-label={p ? `${nomeFlor(p.flor)}, plantada por ${nomeDe(p.plantador_id)}` : `canteiro ${c.n}, plantar`}>
               {p ? <img className="jardim-planta" src={caminhoSprite(p.flor, p.regas)} alt="" /> : <span className="jardim-mais">＋</span>}
               {p && <span className="jardim-dono">{nomeDe(p.plantador_id)}</span>}
               {p?.regas === 3 && <span className="jardim-pronta">✿</span>}
@@ -149,39 +208,57 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
           );
         })}
 
-        <div className="jardim-titulo"><h1>jardim</h1><p>{plantas.filter(podeRegar).length} {plantas.filter(podeRegar).length === 1 ? "planta" : "plantas"} com sede</p></div>
-        <div className="jardim-rodape">um cantinho cultivado pelas três ♡</div>
+        {canteiroDoMenu && plantaDoMenu && (
+          <div className={`jardim-menu ${canteiroDoMenu.n >= 7 ? "jardim-menu--dentro" : ""}`} role="menu"
+            style={{ left: `${canteiroDoMenu.x + canteiroDoMenu.w / 2}%`, top: canteiroDoMenu.n >= 7 ? `${canteiroDoMenu.y + canteiroDoMenu.h * 0.3}%` : `${canteiroDoMenu.y + canteiroDoMenu.h + 0.8}%` }}>
+            <strong>{nomeFlor(plantaDoMenu.flor)}</strong>
+            <small>de {nomeDe(plantaDoMenu.plantador_id)} · {plantaDoMenu.regas === 3 ? "florida" : `faltam ${3 - plantaDoMenu.regas} regas`}</small>
+            <div className="jardim-menu-acoes">
+              {plantaDoMenu.regas < 3 && (
+                <button className="jardim-acao" role="menuitem" disabled={enviando || !podeRegar(plantaDoMenu)} onClick={() => void regar(plantaDoMenu)}>
+                  {podeRegar(plantaDoMenu) ? "💧 regar" : "regada hoje"}
+                </button>
+              )}
+              {plantaDoMenu.regas === 3 && plantaDoMenu.plantador_id === minhaAuthId && (
+                <button className="jardim-acao" role="menuitem" onClick={() => abrirPresente(plantaDoMenu)}>🎁 presentear</button>
+              )}
+              {plantaDoMenu.plantador_id === minhaAuthId && (confirmandoRetirar
+                ? <button className="jardim-acao jardim-acao--perigo" role="menuitem" disabled={enviando} onClick={() => void retirar(plantaDoMenu)}>tem certeza?</button>
+                : <button className="jardim-acao" role="menuitem" onClick={() => setConfirmandoRetirar(true)}>🌱 retirar</button>)}
+            </div>
+            {plantaDoMenu.regas === 3 && plantaDoMenu.plantador_id !== minhaAuthId && <em>só quem plantou pode presentear</em>}
+          </div>
+        )}
+
+        <div className="jardim-titulo"><h1>jardim</h1><p>{comSede} {comSede === 1 ? "planta" : "plantas"} com sede</p></div>
       </div>
 
       {carregando && <div className="jardim-aviso">regando as informações do jardim...</div>}
-      {erro && !canteiroAtivo && <div className="jardim-toast" role="status">{erro}<button onClick={() => setErro("")}>×</button></div>}
+      {erro && !modal && <div className="jardim-toast" role="status">{erro}<button onClick={() => setErro("")}>×</button></div>}
 
-      {canteiroAtivo !== null && (
-        <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setCanteiroAtivo(null); }}>
+      {modal && (
+        <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) fecharModal(); }}>
           <section className="jardim-modal" role="dialog" aria-modal="true" aria-labelledby="jardim-modal-titulo">
-            <header><h2 id="jardim-modal-titulo">{plantaSelecionada ? nomeFlor(plantaSelecionada.flor) : "plantar uma semente"}</h2><button className="jardim-fechar" onClick={() => setCanteiroAtivo(null)} aria-label="Fechar">×</button></header>
+            <header><h2 id="jardim-modal-titulo">{modal.tipo === "plantar" ? "plantar uma semente" : `presentear ${nomeFlor(modal.planta.flor)}`}</h2><button className="jardim-fechar" onClick={fecharModal} aria-label="Fechar">×</button></header>
             <div className="jardim-modal-corpo">
               {erro && <p className="jardim-erro" role="alert">{erro}</p>}
-              {!plantaSelecionada && !florEscolhida && <>
+              {modal.tipo === "plantar" && !florEscolhida && <>
                 <p>qual semente vai neste canteiro? regue uma vez por dia: com 3 regas ela abre.</p>
                 <div className="jardim-sementes">{FLORES.map((f) => <button key={f.id} className="jardim-semente" onClick={() => setFlorEscolhida(f.id)}><img src={caminhoSprite(f.id, 3)} alt=""/><strong>{f.nome}</strong><span>“{f.frase}”</span></button>)}</div>
               </>}
-              {!plantaSelecionada && florEscolhida && <div className="jardim-confirmar-semente"><img src={caminhoSprite(florEscolhida, 3)} alt=""/><p>plantar {nomeFlor(florEscolhida)} neste canteiro?</p><button className="jardim-primario" disabled={enviando} onClick={() => void plantar(florEscolhida)}>plantar ♡</button><button className="jardim-secundario" onClick={() => setFlorEscolhida(null)}>escolher outra</button></div>}
-              {plantaSelecionada && <div className="jardim-detalhe-planta">
-                <img src={caminhoSprite(plantaSelecionada.flor, plantaSelecionada.regas)} alt={nomeFlor(plantaSelecionada.flor)} />
-                <div><strong>{plantaSelecionada.regas === 3 ? "florida" : `${3 - plantaSelecionada.regas} rega(s) até florescer`}</strong><p>plantada por {nomeDe(plantaSelecionada.plantador_id)}</p><p className="jardim-frase">“{FLORES.find((f) => f.id === plantaSelecionada.flor)?.frase}”</p>
-                  {plantaSelecionada.regas < 3 && <button className="jardim-primario" disabled={enviando || !podeRegar(plantaSelecionada)} onClick={() => void regar(plantaSelecionada)}>{podeRegar(plantaSelecionada) ? "💧 regar" : "já regada hoje"}</button>}
-                  {plantaSelecionada.regas === 3 && plantaSelecionada.plantador_id === minhaAuthId && <button className="jardim-primario" onClick={() => { setDestinatario(perfis.find((p) => p.id !== minhaAuthId)?.id ?? ""); setFlorEscolhida(null); }}>🎁 presentear alguém</button>}
-                  {plantaSelecionada.regas === 3 && plantaSelecionada.plantador_id !== minhaAuthId && <p className="jardim-aviso-dono">a flor está linda! quem plantou foi {nomeDe(plantaSelecionada.plantador_id)}. só essa pessoa pode colher e presentear.</p>}
-                </div>
+              {modal.tipo === "plantar" && florEscolhida && <div className="jardim-confirmar-semente"><img src={caminhoSprite(florEscolhida, 3)} alt=""/><p>plantar {nomeFlor(florEscolhida)} neste canteiro?</p><button className="jardim-primario" disabled={enviando} onClick={() => void plantar(florEscolhida)}>plantar ♡</button><button className="jardim-secundario" onClick={() => setFlorEscolhida(null)}>escolher outra</button></div>}
+              {modal.tipo === "presente" && <div className="jardim-presente-form">
+                <label>para quem?<select value={destinatario} onChange={(e) => setDestinatario(e.target.value)}>{perfis.filter((p) => p.id !== minhaAuthId).map((p) => <option key={p.id} value={p.id}>{nomeDe(p.id)}</option>)}</select></label>
+                <label>um bilhetinho (opcional)<textarea maxLength={140} value={bilhete} onChange={(e) => setBilhete(e.target.value)} placeholder="escreva com carinho..."/><small>{bilhete.length}/140</small></label>
+                <button className="jardim-primario" disabled={enviando || !destinatario} onClick={() => void presentear()}>colher e enviar 🎁</button>
+                <button className="jardim-secundario" onClick={fecharModal}>cancelar</button>
               </div>}
-              {plantaSelecionada && plantaSelecionada.regas === 3 && plantaSelecionada.plantador_id === minhaAuthId && destinatario && <div className="jardim-presente-form"><label>para quem?<select value={destinatario} onChange={(e) => setDestinatario(e.target.value)}>{perfis.filter((p) => p.id !== minhaAuthId).map((p) => <option key={p.id} value={p.id}>{nomeDe(p.id)}</option>)}</select></label><label>um bilhetinho (opcional)<textarea maxLength={140} value={bilhete} onChange={(e) => setBilhete(e.target.value)} placeholder="escreva com carinho..."/><small>{bilhete.length}/140</small></label><button className="jardim-primario" disabled={enviando || !destinatario} onClick={() => void presentear()}>colher e enviar 🎁</button><button className="jardim-secundario" onClick={() => setDestinatario("")}>voltar</button></div>}
             </div>
           </section>
         </div>
       )}
 
-      {abaPresentes && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setAbaPresentes(false); }}><section className="jardim-modal jardim-modal--presentes" role="dialog" aria-modal="true" aria-labelledby="jardim-presentes-titulo"><header><h2 id="jardim-presentes-titulo">presentes recebidos</h2><button className="jardim-fechar" onClick={() => setAbaPresentes(false)} aria-label="Fechar">×</button></header><div className="jardim-modal-corpo">{presentes.length === 0 ? <p>ainda não chegaram flores por aqui. ♡</p> : presentes.map((p) => <article className={`jardim-presente ${p.lido ? "" : "jardim-presente--novo"}`} key={p.id} onClick={() => void marcarPresenteLido(p)}><img src={caminhoSprite(p.flor, 3)} alt=""/><div><strong>{nomeFlor(p.flor)} de {nomeDe(p.de_id)}</strong>{!p.lido && <span className="jardim-novo">● novo</span>}<small>{new Date(p.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small>{p.bilhete && <blockquote>{p.bilhete}</blockquote>}</div></article>)}</div></section></div>}
+      {abaInventario && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setAbaInventario(false); }}><section className="jardim-modal jardim-modal--presentes" role="dialog" aria-modal="true" aria-labelledby="jardim-inventario-titulo"><header><h2 id="jardim-inventario-titulo">inventário · flores recebidas</h2><button className="jardim-fechar" onClick={() => setAbaInventario(false)} aria-label="Fechar">×</button></header><div className="jardim-modal-corpo">{presentes.length === 0 ? <p>ainda não chegaram flores por aqui. ♡</p> : presentes.map((p) => <article className={`jardim-presente ${p.lido ? "" : "jardim-presente--novo"}`} key={p.id} onClick={() => void marcarPresenteLido(p)}><img src={caminhoSprite(p.flor, 3)} alt=""/><div><strong>{nomeFlor(p.flor)} de {nomeDe(p.de_id)}</strong>{!p.lido && <span className="jardim-novo">● novo</span>}<small>{new Date(p.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small>{p.bilhete && <blockquote>{p.bilhete}</blockquote>}</div></article>)}</div></section></div>}
     </main>
   );
 }

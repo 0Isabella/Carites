@@ -1,86 +1,369 @@
+/* Jardim: posições calibradas para a imagem atual (1600 × 1018). */
 .jardim-tela {
-  min-height: 100dvh; width: 100%; display: grid; place-items: center; overflow: auto;
-  background: #213b32; color: #202b35; font-family: var(--fonte-pixel, "Courier New", monospace);
+  min-height: 100dvh;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: #213b32;
+  color: #202b35;
+  font-family: var(--fonte-pixel, "Courier New", monospace);
 }
 .jardim-palco {
-  position: relative; width: min(100vw, 157.17dvh); aspect-ratio: 1600 / 1018;
-  overflow: hidden; isolation: isolate; background: #7d9f87;
+  position: relative;
+  width: min(100vw, 157.17dvh);
+  aspect-ratio: 1600 / 1018;
+  overflow: hidden;
+  isolation: isolate;
+  background: #7d9f87;
+  container-type: inline-size;
 }
-.jardim-fundo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; user-select: none; pointer-events: none; }
-.jardim-topo { position: absolute; z-index: 5; inset: 1.1% 0 auto; display: flex; justify-content: space-between; align-items: flex-start; padding: 0 1%; gap: 8px; }
-.jardim-acoes-topo { display: flex; gap: 8px; }
-.jardim-botao, .jardim-fechar, .jardim-primario, .jardim-secundario {
-  border: 2px solid #1d2c43; background: #fffdf4; color: #1d2c43; padding: 9px 12px;
-  font: inherit; font-size: clamp(9px, 1.15vw, 15px); cursor: pointer; box-shadow: 2px 2px 0 #1d2c43;
+.jardim-fundo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  image-rendering: pixelated;
+  user-select: none;
+  pointer-events: none;
 }
-.jardim-botao:hover, .jardim-botao:focus-visible, .jardim-semente:hover, .jardim-semente:focus-visible { background: #fff0bd; }
-.jardim-canteiro { position: absolute; z-index: 2; border: 0; background: transparent; padding: 0; cursor: pointer; display: grid; place-items: end center; }
-.jardim-canteiro--1 { left: 14.5%; top: 40.8%; width: 19%; height: 11%; }
-.jardim-canteiro--2 { left: 41.0%; top: 40.8%; width: 19%; height: 11%; }
-.jardim-canteiro--3 { left: 67.7%; top: 40.8%; width: 19%; height: 11%; }
-.jardim-canteiro--4 { left: 14.5%; top: 62.0%; width: 19%; height: 11%; }
-.jardim-canteiro--5 { left: 41.0%; top: 62.0%; width: 19%; height: 11%; }
-.jardim-canteiro--6 { left: 67.7%; top: 62.0%; width: 19%; height: 11%; }
-.jardim-canteiro:focus-visible { outline: 3px dashed #fff2a6; outline-offset: -3px; }
-.jardim-planta { position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%); height: 125%; max-width: 72%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(1px 1px 0 #23352a); pointer-events: none; }
-.jardim-mais { opacity: 0; color: #fff6ce; font-size: clamp(14px, 2.2vw, 28px); text-shadow: 2px 2px #46342d; }
-.jardim-canteiro:hover .jardim-mais, .jardim-canteiro:focus-visible .jardim-mais { opacity: 1; }
-.jardim-dono { position: absolute; bottom: -10%; left: 50%; transform: translateX(-50%); background: #fff2bd; border: 1px solid #26364a; padding: 1px 5px; white-space: nowrap; font-size: clamp(7px, .8vw, 11px); box-shadow: 1px 1px #26364a; }
-.jardim-pronta { position: absolute; right: 18%; bottom: 5%; color: #ffe17a; font-size: clamp(12px, 1.5vw, 20px); text-shadow: 1px 2px #1d2c43; }
-.jardim-titulo { position: absolute; z-index: 3; left: 4%; bottom: 8%; color: #fff8db; text-shadow: 2px 3px #26364a; pointer-events: none; }
-.jardim-titulo h1 { margin: 0; font-size: clamp(22px, 4.2vw, 58px); line-height: 1; }
-.jardim-titulo p { margin: 5px 0 0; font-size: clamp(9px, 1.2vw, 16px); }
-.jardim-rodape { position: absolute; z-index: 3; right: 2%; bottom: 3%; color: #fff6d5; text-shadow: 1px 2px #26364a; font-size: clamp(8px, .9vw, 12px); }
-.jardim-aviso { position: fixed; z-index: 8; left: 50%; top: 70px; transform: translateX(-50%); background: #fff4d5; border: 2px solid #1d2c43; padding: 10px 16px; }
-.jardim-toast { position: fixed; z-index: 20; bottom: 20px; left: 50%; transform: translateX(-50%); background: #fff4d5; border: 2px solid #1d2c43; padding: 10px 14px; box-shadow: 4px 4px #1d2c43; }
+.jardim-topo {
+  position: absolute;
+  z-index: 6;
+  inset: 1.4% 1.5% auto auto;
+}
+.jardim-inventario,
+.jardim-fechar,
+.jardim-primario,
+.jardim-secundario {
+  border: 2px solid #1d2c43;
+  background: #fffdf4;
+  color: #1d2c43;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: clamp(9px, 1.15vw, 15px);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #1d2c43;
+}
+.jardim-inventario {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #20325a;
+  color: #fff9e9;
+}
+.jardim-inventario span {
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 20px;
+  background: #f4d76e;
+  color: #1d2c43;
+  font-weight: bold;
+  text-align: center;
+}
+.jardim-portao {
+  position: absolute;
+  z-index: 4;
+  left: 30.6%;
+  top: 14.9%;
+  width: 12.4%;
+  height: 16.6%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.jardim-portao:hover,
+.jardim-portao:focus-visible {
+  outline: 3px dashed #ffd84d;
+  outline-offset: 2px;
+  background: #ffd84d1c;
+}
+.jardim-rotulo {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  margin-bottom: 8px;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-family: "Pixelify Sans", monospace;
+  font-size: clamp(11px, 1.6cqw, 18px);
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+  background: #150a35;
+  border: 2px solid #ffd84d;
+  opacity: 0;
+  pointer-events: none;
+}
+.jardim-portao:hover .jardim-rotulo,
+.jardim-portao:focus-visible .jardim-rotulo { opacity: 1; }
+@media (hover: none) { .jardim-rotulo { display: none; } }
+.jardim-inventario:hover,
+.jardim-inventario:focus-visible,
+.jardim-primario:hover,
+.jardim-secundario:hover {
+  background: #fff0bd;
+  color: #1d2c43;
+}
+.jardim-canteiro {
+  position: absolute;
+  z-index: 3;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: end center;
+}
+.jardim-canteiro:focus-visible {
+  outline: 3px dashed #fff2a6;
+  outline-offset: -3px;
+}
+.jardim-planta {
+  position: absolute;
+  bottom: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 9.2cqw;
+  height: auto;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.jardim-canteiro:hover,
+.jardim-canteiro.ativo { background: #fff6ce22; }
+.jardim-menu {
+  position: absolute;
+  z-index: 9;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 6px 8px 8px;
+  background: #fff3d8;
+  border: 2px solid #1d2c43;
+  box-shadow: 3px 3px 0 #1d2c43;
+  font-size: clamp(8px, .95vw, 13px);
+  text-align: center;
+}
+.jardim-menu--dentro { padding: 4px 6px 6px; }
+.jardim-menu small, .jardim-menu em { color: #65636b; font-size: .85em; }
+.jardim-menu-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+.jardim-acao {
+  border: 2px solid #1d2c43;
+  background: #fffdf4;
+  color: #1d2c43;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: clamp(9px, 1.05vw, 14px);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #1d2c43;
+}
+.jardim-acao:hover, .jardim-acao:focus-visible { background: #fff0bd; }
+.jardim-acao:disabled { opacity: .55; cursor: not-allowed; }
+.jardim-acao--perigo { background: #8b263b; color: #fff; }
+.jardim-acao--perigo:hover, .jardim-acao--perigo:focus-visible { background: #a8334b; }
+.jardim-mais {
+  opacity: 0;
+  color: #fff6ce;
+  font-size: clamp(14px, 2.2vw, 28px);
+  text-shadow: 2px 2px #46342d;
+}
+.jardim-canteiro:hover .jardim-mais,
+.jardim-canteiro:focus-visible .jardim-mais { opacity: 1; }
+.jardim-dono {
+  position: absolute;
+  bottom: -10%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff2bd;
+  border: 1px solid #26364a;
+  padding: 1px 5px;
+  white-space: nowrap;
+  font-size: clamp(7px, .8vw, 11px);
+  box-shadow: 1px 1px #26364a;
+}
+.jardim-pronta {
+  position: absolute;
+  right: 18%;
+  bottom: 5%;
+  color: #ffe17a;
+  font-size: clamp(12px, 1.5vw, 20px);
+  text-shadow: 1px 2px #1d2c43;
+}
+.jardim-titulo {
+  position: absolute;
+  z-index: 3;
+  left: 3.3%;
+  bottom: 2.5%;
+  pointer-events: none;
+}
+.jardim-titulo h1 {
+  margin: 0;
+  font-family: "Pixelify Sans", monospace;
+  font-size: clamp(14px, 4.2cqw, 46px);
+  font-weight: 700;
+  line-height: 1.05;
+  color: #fff;
+  text-shadow: 3px 3px 0 #ffc21a, 6px 6px 0 #000;
+}
+.jardim-titulo p {
+  margin: 4px 0 0;
+  font-family: "Pixelify Sans", monospace;
+  font-size: clamp(9px, 1.5cqw, 17px);
+  color: #e6d6ff;
+  text-shadow: 2px 2px 0 #000;
+}
+.jardim-aviso {
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  top: 70px;
+  transform: translateX(-50%);
+  background: #fff4d5;
+  border: 2px solid #1d2c43;
+  padding: 10px 16px;
+}
+.jardim-toast {
+  position: fixed;
+  z-index: 20;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff4d5;
+  border: 2px solid #1d2c43;
+  padding: 10px 14px;
+  box-shadow: 4px 4px #1d2c43;
+}
 .jardim-toast button { margin-left: 12px; border: 0; background: none; font: inherit; cursor: pointer; }
-.jardim-modal-fundo { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 16px; background: #080d20b8; backdrop-filter: blur(3px); }
-.jardim-modal { width: min(620px, 96vw); max-height: 90dvh; overflow: auto; background: #fff3d8; border: 4px solid #fff0a7; outline: 2px solid #1d2c43; box-shadow: 8px 8px #080d20; }
-.jardim-modal > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; background: #20325a; color: #fff9e9; border-bottom: 4px solid #f4d76e; }
+.jardim-modal-fundo {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #080d20b8;
+  backdrop-filter: blur(3px);
+}
+.jardim-modal {
+  width: min(620px, 96vw);
+  max-height: 90dvh;
+  overflow: auto;
+  background: #fff3d8;
+  border: 4px solid #fff0a7;
+  outline: 2px solid #1d2c43;
+  box-shadow: 8px 8px #080d20;
+}
+.jardim-modal > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #20325a;
+  color: #fff9e9;
+  border-bottom: 4px solid #f4d76e;
+}
 .jardim-modal > header h2 { margin: 0; font-size: clamp(16px, 2vw, 24px); }
 .jardim-fechar { padding: 2px 9px; font-size: 22px; box-shadow: none; }
 .jardim-modal-corpo { padding: 16px 18px 20px; }
 .jardim-modal-corpo > p:first-child { margin-top: 0; line-height: 1.5; }
 .jardim-sementes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.jardim-semente { min-width: 0; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px; border: 2px solid #1d2c43; background: #fffdf6; color: #1d2c43; font: inherit; cursor: pointer; }
+.jardim-semente {
+  min-width: 0;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px;
+  border: 2px solid #1d2c43;
+  background: #fffdf6;
+  color: #1d2c43;
+  font: inherit;
+  cursor: pointer;
+}
+.jardim-semente:hover,
+.jardim-semente:focus-visible { background: #fff0bd; }
 .jardim-semente img { width: 75px; height: 72px; object-fit: contain; image-rendering: pixelated; }
 .jardim-semente strong { font-size: 14px; }
 .jardim-semente span { color: #65636b; font-size: 12px; text-align: center; }
 .jardim-confirmar-semente { display: grid; justify-items: center; gap: 10px; }
 .jardim-confirmar-semente img { width: 130px; height: 130px; object-fit: contain; image-rendering: pixelated; }
 .jardim-detalhe-planta { display: grid; grid-template-columns: 155px 1fr; gap: 18px; align-items: center; }
-.jardim-detalhe-planta > img { width: 100%; max-height: 190px; object-fit: contain; image-rendering: pixelated; background: #adc1a8; border: 2px solid #1d2c43; }
+.jardim-detalhe-planta > img {
+  width: 100%;
+  max-height: 190px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: #adc1a8;
+  border: 2px solid #1d2c43;
+}
 .jardim-detalhe-planta p { margin: 8px 0; }
 .jardim-frase { color: #65636b; font-style: italic; }
 .jardim-primario { background: #20325a; color: white; margin: 8px 8px 0 0; }
 .jardim-secundario { margin-top: 8px; }
-.jardim-primario:disabled { opacity: .55; cursor: not-allowed; }
+.jardim-primario:disabled,
+.jardim-secundario:disabled { opacity: .55; cursor: not-allowed; }
 .jardim-aviso-dono { padding: 9px; background: #f8e5ae; border-left: 4px solid #d6ae42; font-size: 13px; }
 .jardim-presente-form { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed #b28d58; }
 .jardim-presente-form label { display: grid; gap: 6px; font-weight: bold; }
-.jardim-presente-form select, .jardim-presente-form textarea { width: 100%; border: 2px solid #b28d58; background: #fffdf6; color: #1d2c43; padding: 10px; font: inherit; }
+.jardim-presente-form select,
+.jardim-presente-form textarea { width: 100%; border: 2px solid #b28d58; background: #fffdf6; color: #1d2c43; padding: 10px; font: inherit; }
 .jardim-presente-form textarea { min-height: 76px; resize: vertical; }
 .jardim-presente-form small { color: #68616a; font-weight: normal; }
 .jardim-erro { color: #8b263b; font-weight: bold; }
-.jardim-presente { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 10px; margin-bottom: 8px; border: 1px dashed #26364a; background: #fffaf0; cursor: pointer; }
+.jardim-presente {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  padding: 10px;
+  margin-bottom: 8px;
+  border: 1px dashed #26364a;
+  background: #fffaf0;
+  cursor: pointer;
+}
 .jardim-presente img { width: 60px; height: 60px; object-fit: contain; image-rendering: pixelated; background: #adc1a8; }
 .jardim-presente div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 .jardim-presente small { color: #777; }
 .jardim-presente blockquote { flex-basis: 100%; margin: 4px 0 0; padding: 8px; background: #f9e4ae; font-style: italic; }
 .jardim-presente--novo { background: #fff0c8; }
 .jardim-novo { color: #20325a; font-size: 11px; }
-.sc-seta-jardim { position: absolute; z-index: 8; right: 1.5%; top: 43%; display: grid; justify-items: center; gap: 0; border: 0; background: transparent; color: #ffdf49; cursor: pointer; text-shadow: 2px 3px #1d2c43, -1px -1px #1d2c43; }
-.sc-seta-jardim span { font-family: Arial, sans-serif; font-size: clamp(30px, 5vw, 64px); -webkit-text-stroke: 2px #17263c; }
-.sc-seta-jardim small { color: white; font: inherit; font-size: clamp(10px, 1.2vw, 16px); }
-.sc-seta-jardim:hover { transform: translateX(5px); }
+
+/* Atalho da sala com a mesma linguagem dos botões do jardim. */
+.sc-seta-jardim {
+  position: absolute;
+  z-index: 8;
+  right: 1.5%;
+  top: 43%;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  min-width: 74px;
+  padding: 4px 7px 6px;
+  border: 2px solid #1d2c43;
+  background: #fffdf4;
+  color: #1d2c43;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #1d2c43;
+  text-shadow: none;
+  font-family: var(--fonte-pixel, "Courier New", monospace);
+}
+.sc-seta-jardim span { font-family: Arial, sans-serif; font-size: clamp(24px, 4vw, 48px); line-height: 1; }
+.sc-seta-jardim small { color: #1d2c43; font: inherit; font-size: clamp(9px, 1vw, 13px); }
+.sc-seta-jardim:hover { background: #fff0bd; transform: translateX(3px); }
+
 @media (max-width: 700px) {
   .jardim-tela { display: block; min-height: 100dvh; padding-top: 64px; }
   .jardim-palco { width: 100%; min-width: 640px; }
   .jardim-tela { overflow-x: auto; }
-  .jardim-topo { position: fixed; top: 8px; left: 0; right: 0; padding: 0 8px; }
-  .jardim-acoes-topo { gap: 4px; }
-  .jardim-botao { padding: 7px 8px; font-size: 10px; }
+  .jardim-topo { position: fixed; top: 8px; left: auto; right: 8px; }
+  .jardim-inventario { padding: 7px 8px; font-size: 10px; }
+  .jardim-acao { font-size: 10px; padding: 5px 6px; }
   .jardim-sementes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .jardim-detalhe-planta { grid-template-columns: 100px 1fr; gap: 12px; }
 }
-@media (max-width: 420px) { .jardim-acoes-topo .jardim-botao:last-child { display: none; } }
