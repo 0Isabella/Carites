@@ -95,7 +95,7 @@ function Login({ aviso = "" }: LoginProps) {
     setCarregando(true);
 
     const { error } = await supabase.auth.resetPasswordForEmail(usuario.email, {
-      redirectTo: window.location.origin,
+      redirectTo: `${window.location.origin}/`,
     });
 
     setCarregando(false);

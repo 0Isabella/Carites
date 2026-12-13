@@ -5,7 +5,8 @@ import { cenarioDe, type Cenario } from "../config/quartos";
 import fundoLisa from "../assets/pc-lisa-bg.jpg";
 import fundoMoony from "../assets/background-Moony.png";
 import fundoNyx from "../assets/background-Nick.png";
-import { useIdentidades } from "../lib/identidade";
+import { nomeExibicaoPorNomeBase, useIdentidades } from "../lib/identidade";
+import { supabase } from "../lib/supabase";
 import { useMusica } from "../lib/musica";
 
 export type Destino = "sala" | "minha-porta" | "sair";
@@ -228,11 +229,67 @@ function Planner() {
   );
 }
 
+interface Midia { id: number; tipo: string; titulo: string; nota: number; de?: string }
+interface Recomendacao { id: string; de_id: string; tipo: string; titulo: string; recado: string }
+interface PerfilBasico { id: string; nome: string }
+const TIPOS_MIDIA = ["livro", "filme", "série", "jogo", "webtoon", "anime"];
+
 function Diario() {
-  const [midias, setMidias] = useDado<{ id: number; tipo: string; titulo: string; nota: number }[]>("diario", []);
+  const { identidades } = useIdentidades();
+  const [midias, setMidias] = useDado<Midia[]>("diario", []);
+  const [meuId, setMeuId] = useState<string | null>(null);
+  const [perfis, setPerfis] = useState<PerfilBasico[]>([]);
+  const [recebidas, setRecebidas] = useState<Recomendacao[]>([]);
+  const [registrando, setRegistrando] = useState(false);
   const [tipo, setTipo] = useState("livro");
   const [titulo, setTitulo] = useState("");
   const [nota, setNota] = useState(0);
+  const [filtro, setFiltro] = useState("todos");
+  const [rec, setRec] = useState<{ tipo: string; titulo: string } | null>(null);
+  const [paraId, setParaId] = useState("");
+  const [recado, setRecado] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [erro, setErro] = useState("");
+  const painelRec = useRef<HTMLFormElement>(null);
+
+  const nomeDe = (id: string) => {
+    const perfil = perfis.find((p) => p.id === id);
+    return perfil ? nomeExibicaoPorNomeBase(perfil.nome, identidades) : "alguém da casa";
+  };
+  const amigos = perfis.filter((p) => p.id !== meuId);
+
+  useEffect(() => {
+    let ativo = true;
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      const id = u.user?.id ?? null;
+      const pf = await supabase.from("perfis").select("id, nome");
+      const rc = id
+        ? await supabase
+            .from("recomendacoes_midia")
+            .select("id, de_id, tipo, titulo, recado")
+            .eq("para_id", id)
+            .eq("status", "pendente")
+            .order("criado_em", { ascending: false })
+        : null;
+      if (!ativo) return;
+      setMeuId(id);
+      if (pf.error) console.warn("[diário] não consegui ler os perfis →", pf.error);
+      else {
+        const lista = (pf.data ?? []) as PerfilBasico[];
+        setPerfis(lista);
+        setParaId((atual) => atual || lista.find((p) => p.id !== id)?.id || "");
+      }
+      if (rc?.error) console.warn("[diário] não consegui ler as recomendações →", rc.error);
+      else if (rc) setRecebidas((rc.data ?? []) as Recomendacao[]);
+    })();
+    return () => { ativo = false; };
+  }, []);
+
+  useEffect(() => {
+    if (rec) painelRec.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [rec]);
 
   function adicionar(e: FormEvent) {
     e.preventDefault();
@@ -241,35 +298,162 @@ function Diario() {
     setMidias((l) => [{ id: Date.now(), tipo, titulo: t, nota }, ...l]);
     setTitulo("");
     setNota(0);
+    setRegistrando(false);
   }
+
+  function abrirRecomendar(t: string, nome: string) {
+    setAviso("");
+    setErro("");
+    setRec({ tipo: t, titulo: nome });
+  }
+
+  async function enviarRecomendacao(e: FormEvent) {
+    e.preventDefault();
+    const nome = rec?.titulo.trim();
+    if (!rec || !nome || !paraId || !meuId) return;
+    setEnviando(true);
+    setErro("");
+    setAviso("");
+    const { error } = await supabase
+      .from("recomendacoes_midia")
+      .insert({ de_id: meuId, para_id: paraId, tipo: rec.tipo, titulo: nome, recado: recado.trim() });
+    setEnviando(false);
+    if (error) {
+      console.error(error);
+      setErro(`não deu para recomendar: ${error.message}. a tabela recomendacoes_midia já foi criada no Supabase?`);
+      return;
+    }
+    setAviso(`recomendação enviada para ${nomeDe(paraId)}.`);
+    setRec(null);
+    setRecado("");
+  }
+
+  async function responder(r: Recomendacao, aceitar: boolean) {
+    setErro("");
+    const { error } = await supabase
+      .from("recomendacoes_midia")
+      .update({ status: aceitar ? "aceita" : "ignorada" })
+      .eq("id", r.id);
+    if (error) {
+      console.error(error);
+      setErro("não consegui responder a recomendação agora. tente de novo.");
+      return;
+    }
+    setRecebidas((l) => l.filter((x) => x.id !== r.id));
+    if (aceitar) setMidias((l) => [{ id: Date.now(), tipo: r.tipo, titulo: r.titulo, nota: 0, de: nomeDe(r.de_id) }, ...l]);
+  }
+
+  const tiposPresentes = Array.from(new Set(midias.map((m) => m.tipo)));
+  const filtroAtivo = tiposPresentes.includes(filtro) ? filtro : "todos";
+  const visiveis = filtroAtivo === "todos" ? midias : midias.filter((m) => m.tipo === filtroAtivo);
 
   return (
     <>
-      <form className="lr-form" onSubmit={adicionar}>
-        <div className="lr-form--linha">
-          <select className="lr-campo" value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="tipo de mídia">
-            <option>livro</option><option>filme</option><option>série</option><option>jogo</option><option>webtoon</option><option>anime</option>
-          </select>
-          <input className="lr-campo" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="título" aria-label="título" />
+      {recebidas.map((r) => (
+        <div className="dm-recomendacao" key={r.id}>
+          <p>
+            <b>{nomeDe(r.de_id)}</b> recomendou: {r.tipo} <b>{r.titulo}</b>
+          </p>
+          {r.recado && <p className="lr-ajuda">“{r.recado}”</p>}
+          <div className="lr-linha lr-linha--quebra">
+            <button type="button" className="lr-btn lr-btn--ativo" onClick={() => responder(r, true)}>adicionar ao diário</button>
+            <button type="button" className="lr-btn" onClick={() => responder(r, false)}>ignorar</button>
+          </div>
         </div>
-        <div className="lr-linha" role="group" aria-label="sua nota">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button type="button" key={n} className="lr-estrela" aria-label={`${n} estrela${n > 1 ? "s" : ""}`} aria-pressed={nota >= n} onClick={() => setNota(nota === n ? 0 : n)}>
-              {nota >= n ? "★" : "☆"}
+      ))}
+
+      {aviso && <p className="lr-ajuda" role="status">{aviso}</p>}
+      {erro && <p className="lr-erro" role="alert">{erro}</p>}
+
+      {registrando && (
+        <form className="lr-form dm-painel" onSubmit={adicionar}>
+          <div className="lr-form--linha">
+            <select className="lr-campo" value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="tipo de mídia">
+              {TIPOS_MIDIA.map((t) => <option key={t}>{t}</option>)}
+            </select>
+            <input className="lr-campo" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="título" aria-label="título" autoFocus />
+          </div>
+          <div className="lr-linha lr-linha--quebra" role="group" aria-label="sua nota">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button type="button" key={n} className="lr-estrela" aria-label={`${n} estrela${n > 1 ? "s" : ""}`} aria-pressed={nota >= n} onClick={() => setNota(nota === n ? 0 : n)}>
+                {nota >= n ? "★" : "☆"}
+              </button>
+            ))}
+          </div>
+          <div className="lr-linha">
+            <button className="lr-btn lr-btn--ativo" type="submit">salvar</button>
+            <button className="lr-btn" type="button" onClick={() => setRegistrando(false)}>cancelar</button>
+          </div>
+        </form>
+      )}
+
+      {rec && (
+        <form className="lr-form dm-painel" onSubmit={enviarRecomendacao} ref={painelRec}>
+          <b>recomendar para alguém da casa</b>
+          <div className="lr-form--linha">
+            <select className="lr-campo" value={rec.tipo} onChange={(e) => setRec({ ...rec, tipo: e.target.value })} aria-label="tipo de mídia">
+              {TIPOS_MIDIA.map((t) => <option key={t}>{t}</option>)}
+            </select>
+            <input className="lr-campo" value={rec.titulo} onChange={(e) => setRec({ ...rec, titulo: e.target.value })} placeholder="título" aria-label="título" />
+          </div>
+          <select className="lr-campo" value={paraId} onChange={(e) => setParaId(e.target.value)} aria-label="para quem">
+            {amigos.length === 0 && <option value="">ninguém por aqui ainda</option>}
+            {amigos.map((p) => <option key={p.id} value={p.id}>{nomeDe(p.id)}</option>)}
+          </select>
+          <input className="lr-campo" value={recado} maxLength={140} onChange={(e) => setRecado(e.target.value)} placeholder="um recado (opcional)" aria-label="recado" />
+          <div className="lr-linha">
+            <button className="lr-btn lr-btn--ativo" type="submit" disabled={enviando || !paraId || !rec.titulo.trim()}>
+              {enviando ? "enviando..." : "enviar"}
+            </button>
+            <button className="lr-btn" type="button" onClick={() => setRec(null)}>cancelar</button>
+          </div>
+        </form>
+      )}
+
+      {tiposPresentes.length > 1 && (
+        <div className="lr-linha lr-linha--quebra" role="group" aria-label="filtrar por tipo">
+          {["todos", ...tiposPresentes].map((t) => (
+            <button key={t} type="button" className={`lr-btn dm-chip ${filtroAtivo === t ? "lr-btn--ativo" : ""}`} aria-pressed={filtroAtivo === t} onClick={() => setFiltro(t)}>
+              {t}
             </button>
           ))}
-          <button className="lr-btn lr-btn--ativo" type="submit">+ registrar</button>
         </div>
-      </form>
-      {midias.length === 0 && <p className="lr-ajuda">ainda não há registros.</p>}
-      <div className="lr-lista">
-        {midias.map((m) => (
-          <div className="lr-lista__item" key={m.id}>
-            <span>{m.tipo}: <b>{m.titulo}</b> {m.nota > 0 && <span aria-label={`${m.nota} estrelas`}>{"★".repeat(m.nota)}</span>}</span>
-            <BotaoExcluir rotulo={m.titulo} aoClicar={() => setMidias((l) => l.filter((x) => x.id !== m.id))} />
-          </div>
+      )}
+
+      <div className="dm-grade">
+        <button type="button" className="dm-card dm-card--novo" aria-expanded={registrando} onClick={() => setRegistrando((v) => !v)}>
+          + registrar
+        </button>
+        <button type="button" className="dm-card dm-card--novo" onClick={() => abrirRecomendar("livro", "")}>
+          ↗ recomendar
+        </button>
+        {visiveis.map((m) => (
+          <article className="dm-card" key={m.id}>
+            <span className="dm-card__tipo">{m.tipo}</span>
+            <b className="dm-card__titulo">{m.titulo}</b>
+            {m.de && <span className="dm-card__de">recomendado por {m.de}</span>}
+            <div className="dm-estrelas" role="group" aria-label={`nota de ${m.titulo}`}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  className="dm-estrela"
+                  aria-label={`${n} estrela${n > 1 ? "s" : ""}`}
+                  aria-pressed={m.nota >= n}
+                  onClick={() => setMidias((l) => l.map((x) => (x.id === m.id ? { ...x, nota: x.nota === n ? 0 : n } : x)))}
+                >
+                  {m.nota >= n ? "★" : "☆"}
+                </button>
+              ))}
+            </div>
+            <div className="dm-card__acoes">
+              <button type="button" className="lr-link-btn" onClick={() => abrirRecomendar(m.tipo, m.titulo)}>recomendar</button>
+              <BotaoExcluir rotulo={m.titulo} aoClicar={() => setMidias((l) => l.filter((x) => x.id !== m.id))} />
+            </div>
+          </article>
         ))}
       </div>
+      {midias.length === 0 && <p className="lr-ajuda">ainda não há registros.</p>}
     </>
   );
 }

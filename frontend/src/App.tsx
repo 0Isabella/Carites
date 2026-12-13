@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "./lib/supabase";
+import { abriuLinkDeRecuperacao, linkDoEmailFalhou, supabase } from "./lib/supabase";
 import { usuarios } from "./config/usuarios";
 import Janela from "./components/Janela";
 import Login from "./pages/Login";
@@ -21,8 +21,10 @@ type Tela =
 function App() {
   const [carregando, setCarregando] = useState(true);
   const [sessao, setSessao] = useState<Session | null>(null);
-  const [recuperando, setRecuperando] = useState(false);
-  const [aviso, setAviso] = useState("");
+  const [recuperando, setRecuperando] = useState(abriuLinkDeRecuperacao);
+  const [aviso, setAviso] = useState(
+    linkDoEmailFalhou ? "esse link do e-mail expirou ou já foi usado. peça outro em “esqueceu a chave?”." : "",
+  );
   const [tela, setTela] = useState<Tela>({ nome: "sala" });
   const { entrar: entrarMusica, suspender: suspenderMusica } = useMusica();
 
