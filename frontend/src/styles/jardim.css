@@ -390,6 +390,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* o .jardim-tela base centraliza (place-items: center): aqui a faixa que rola tem que ocupar a largura da tela */
+  place-items: initial;
+  align-items: stretch;
   height: 100dvh;
   min-height: 0;
   padding: 0;
@@ -403,6 +406,10 @@
   height: 100dvh;
   flex: none;
   aspect-ratio: 1600 / 1018;
+}
+.jardim-tela--movel > .lr-rolagem--movel {
+  width: 100%;
+  min-width: 0;
 }
 .jardim-tela--movel > .jardim-topo {
   position: absolute;
