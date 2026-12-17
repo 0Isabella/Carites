@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type Ref } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type Ref, type TouchEvent } from "react";
 import { useDado } from "../lib/dadosQuarto";
 import Correio from "./Correio";
 import { cenarioDe, type Cenario } from "../config/quartos";
@@ -553,6 +553,24 @@ function JogoCobrinha() {
     setCobra([78,77,76]); setDirecao(1); setComida(95);
     setPontos(0); setFim(false); setRodando(true);
   };
+  const virar = (nova: number) => {
+    if (Math.abs(nova) === Math.abs(direcao)) return;
+    setDirecao(nova);
+  };
+  const toque = useRef<{ x: number; y: number } | null>(null);
+  const comecarToque = (e: TouchEvent<HTMLDivElement>) => {
+    toque.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const terminarToque = (e: TouchEvent<HTMLDivElement>) => {
+    const ini = toque.current;
+    toque.current = null;
+    if (!ini) return;
+    const dx = e.changedTouches[0].clientX - ini.x;
+    const dy = e.changedTouches[0].clientY - ini.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    if (Math.abs(dx) > Math.abs(dy)) virar(dx > 0 ? 1 : -1);
+    else virar(dy > 0 ? tamanho : -tamanho);
+  };
   useEffect(() => {
     const tecla = (e: globalThis.KeyboardEvent) => {
       const mapa: Record<string, number> = { ArrowUp: -tamanho, w: -tamanho, ArrowDown: tamanho, s: tamanho, ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 };
@@ -588,10 +606,16 @@ function JogoCobrinha() {
   }, [rodando, fim, direcao, comida, pontos]);
   return <div className="lr-jogo">
     <div className="lr-linha lr-entre"><b>🐍 Cobrinha</b><span>Pontos: {pontos}</span></div>
-    <div className="lr-cobra-grade" role="grid" aria-label="tabuleiro da cobrinha">
+    <div className="lr-cobra-grade" role="grid" aria-label="tabuleiro da cobrinha" onTouchStart={comecarToque} onTouchEnd={terminarToque}>
       {Array.from({length:tamanho*tamanho},(_,i)=><span key={i} className={i===comida?"lr-cobra-comida":cobra.includes(i)?"lr-cobra-corpo": "lr-cobra-vazio"} />)}
     </div>
-    <p className="lr-ajuda">{fim ? "Fim de jogo! Tente outra vez." : rodando ? "Use as setas ou WASD para mover." : "Comece uma partida e use as setas."}</p>
+    <div className="lr-cobra-setas" aria-label="controles da cobrinha">
+      <button type="button" className="lr-cobra-seta lr-cobra-seta--cima" onClick={() => virar(-tamanho)} aria-label="para cima">▲</button>
+      <button type="button" className="lr-cobra-seta lr-cobra-seta--esq" onClick={() => virar(-1)} aria-label="para a esquerda">◀</button>
+      <button type="button" className="lr-cobra-seta lr-cobra-seta--baixo" onClick={() => virar(tamanho)} aria-label="para baixo">▼</button>
+      <button type="button" className="lr-cobra-seta lr-cobra-seta--dir" onClick={() => virar(1)} aria-label="para a direita">▶</button>
+    </div>
+    <p className="lr-ajuda">{fim ? "Fim de jogo! Tente outra vez." : rodando ? "Use as setas da tela, deslize no tabuleiro ou use WASD." : "Comece uma partida e use as setas."}</p>
     <button className="lr-btn lr-btn--ativo" onClick={reiniciar}>{fim ? "jogar novamente" : rodando ? "reiniciar" : "começar"}</button>
   </div>;
 }

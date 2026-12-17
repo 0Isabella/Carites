@@ -148,7 +148,7 @@
   font-size: clamp(8px, .95vw, 13px);
   text-align: center;
 }
-.jardim-menu--dentro { padding: 4px 6px 6px; }
+.jardim-menu--acima { padding: 4px 6px 6px; transform: translate(-50%, -100%); }
 .jardim-menu small, .jardim-menu em { color: #65636b; font-size: .85em; }
 .jardim-menu-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
 .jardim-acao {
@@ -425,3 +425,7 @@
 .jardim-tela--movel .jardim-titulo h1 { font-size: clamp(22px, 3.4cqw, 40px); }
 .jardim-tela--movel .jardim-titulo p { font-size: clamp(12px, 1.4cqw, 16px); }
 .jardim-tela--movel .jardim-aviso { top: calc(64px + env(safe-area-inset-top, 0px)); }
+
+.jardim-inv-titulo { margin: 4px 0 8px; font-size: 14px; color: #20325a; }
+.jardim-presente--guardada { cursor: default; }
+.jardim-presente--guardada .jardim-acao { margin-left: auto; }
