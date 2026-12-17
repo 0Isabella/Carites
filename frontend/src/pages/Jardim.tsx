@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { useIdentidades } from "../lib/identidade";
 import { useMovel } from "../lib/useMovel";
 import PalcoRolavel from "../components/PalcoRolavel";
+import Buque, { type ItemBuque } from "../components/Buque";
 import "../styles/lisa-room.css";
 import "../styles/jardim.css";
 
@@ -63,6 +64,8 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
   const [bilhete, setBilhete] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [abaInventario, setAbaInventario] = useState(false);
+  const [montandoBuque, setMontandoBuque] = useState(false);
+  const [itensBuque, setItensBuque] = useState<ItemBuque[]>([]);
 
   const perfilPorId = useMemo(() => new Map(perfis.map((p) => [p.id, p])), [perfis]);
   const usuarioInternoPorAuth = useMemo(() => {
@@ -101,6 +104,12 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
   }, []);
 
   useEffect(() => { void carregar(); }, [carregar]);
+
+  // flor que saiu do inventário (presenteada em outra aba, por exemplo) sai também do buquê
+  useEffect(() => {
+    if (carregando) return;
+    setItensBuque((a) => (a.every((i) => guardadas.some((g) => g.id === i.id)) ? a : a.filter((i) => guardadas.some((g) => g.id === i.id))));
+  }, [guardadas, carregando]);
 
   useEffect(() => {
     const canal = supabase.channel("jardim-compartilhado")
@@ -215,6 +224,7 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
 
   const topo = (
     <header className="jardim-topo">
+      <button className="jardim-inventario jardim-inventario--buque" onClick={() => setMontandoBuque(true)}>💐 buquê</button>
       <button className="jardim-inventario" onClick={() => setAbaInventario(true)}>
         🎁 inventário{novos > 0 && <span>{novos}</span>}
       </button>
@@ -302,6 +312,8 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
           </section>
         </div>
       )}
+
+      {montandoBuque && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setMontandoBuque(false); }}><section className="jardim-modal jardim-modal--buque" role="dialog" aria-modal="true" aria-labelledby="jardim-buque-titulo"><header><h2 id="jardim-buque-titulo">montar um buquê</h2><button className="jardim-fechar" onClick={() => setMontandoBuque(false)} aria-label="Fechar">×</button></header><div className="jardim-modal-corpo"><Buque colhidas={guardadas} itens={itensBuque} setItens={setItensBuque} nomeFlor={(id) => nomeFlor(id as FlorId)} fechar={() => setMontandoBuque(false)} /></div></section></div>}
 
       {abaInventario && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setAbaInventario(false); }}><section className="jardim-modal jardim-modal--presentes" role="dialog" aria-modal="true" aria-labelledby="jardim-inventario-titulo"><header><h2 id="jardim-inventario-titulo">inventário</h2><button className="jardim-fechar" onClick={() => setAbaInventario(false)} aria-label="Fechar">×</button></header><div className="jardim-modal-corpo">{guardadas.length > 0 && <><h3 className="jardim-inv-titulo">guardadas</h3>{guardadas.map((g) => <article className="jardim-presente jardim-presente--guardada" key={g.id}><img src={caminhoSprite(g.flor, 3)} alt=""/><div><strong>{nomeFlor(g.flor)}</strong><small>{new Date(g.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small><button className="jardim-acao" onClick={() => abrirPresenteGuardada(g)}>🎁 presentear</button></div></article>)}</>}{presentes.length > 0 && <h3 className="jardim-inv-titulo">recebidas</h3>}{guardadas.length === 0 && presentes.length === 0 ? <p>ainda não tem flores por aqui. ♡</p> : presentes.map((p) => <article className={`jardim-presente ${p.lido ? "" : "jardim-presente--novo"}`} key={p.id} onClick={() => void marcarPresenteLido(p)}><img src={caminhoSprite(p.flor, 3)} alt=""/><div><strong>{nomeFlor(p.flor)} de {nomeDe(p.de_id)}</strong>{!p.lido && <span className="jardim-novo">● novo</span>}<small>{new Date(p.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small>{p.bilhete && <blockquote>{p.bilhete}</blockquote>}</div></article>)}</div></section></div>}
     </main>
