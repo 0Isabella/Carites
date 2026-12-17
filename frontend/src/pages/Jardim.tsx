@@ -8,7 +8,7 @@ import Buque, { type ItemBuque } from "../components/Buque";
 import "../styles/lisa-room.css";
 import "../styles/jardim.css";
 
-type FlorId = "miosotis" | "gladiolo" | "mosquitinho" | "violeta" | "clematite";
+type FlorId = "miosotis" | "gladiolo" | "gipso" | "violeta" | "clematis";
 type Planta = {
   id: string; canteiro: number; plantador_id: string; flor: FlorId;
   regas: number; ultima_rega: string | null; criada_em: string;
@@ -16,15 +16,37 @@ type Planta = {
 type Perfil = { id: string; nome: string };
 type Presente = { id: string; flor: FlorId; de_id: string; para_id: string; bilhete: string | null; criado_em: string; lido: boolean };
 type Guardada = { id: string; flor: FlorId; criado_em: string };
+type BuqueSalvo = { id: string; nome: string; itens: ItemBuque[]; criado_em: string };
+type PresenteBuque = { id: string; nome: string; itens: ItemBuque[]; de_id: string; bilhete: string | null; criado_em: string; lido: boolean };
 type Canteiro = { n: number; x: number; y: number; w: number; h: number };
 type Modal = { tipo: "plantar"; canteiro: number } | { tipo: "presente"; planta: Planta } | { tipo: "presente_guardada"; item: Guardada } | null;
 
 const FLORES: { id: FlorId; nome: string; frase: string }[] = [
-  { id: "miosotis", nome: "miosótis", frase: "para lembrar de você" },
-  { id: "gladiolo", nome: "gladíolo", frase: "você é uma pessoa e tanto" },
-  { id: "mosquitinho", nome: "mosquitinho", frase: "carinho sem motivo nenhum" },
-  { id: "violeta", nome: "violeta", frase: "amizade para a vida toda" },
-  { id: "clematite", nome: "clematite", frase: "coragem e brilho" },
+  {
+    id: "miosotis",
+    nome: "miosótis",
+    frase: "Lhe enviando miosótis\nPara me ajudar a lembrar\nQuerida, por favor não me esqueças\nEu quero que você se lembre"
+  },
+  {
+    id: "gladiolo",
+    nome: "gladíolo",
+    frase: "Gladíolo, o nome de uma flor\nLembre-se dela, está bem?\nMesmo que todo o resto mude\nEla renascerá"
+  },
+  {
+    id: "gipso",
+    nome: "gipso",
+    frase: "Abra os braços e cruze o caminho\nDe repente, aquele sol que brilha\nSe projeta no seu coração\nVocê é como um pequeno gipso que não murcha"
+  },
+  {
+    id: "violeta",
+    nome: "violeta",
+    frase: "Violeta, adorável criatura\nMinha deusa em miniatura\nVou te abrir meu coração"
+  },
+  {
+    id: "clematis",
+    nome: "clemátis",
+    frase: "Ó minha clematis\nA esperança que floresceu no abismo\nÓ minha clematis\nEsteja sempre ao meu lado"
+  },
 ];
 
 // posições em % da imagem do jardim (1600 × 1018)
@@ -54,6 +76,8 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
   const [plantas, setPlantas] = useState<Planta[]>([]);
   const [presentes, setPresentes] = useState<Presente[]>([]);
   const [guardadas, setGuardadas] = useState<Guardada[]>([]);
+  const [buques, setBuques] = useState<BuqueSalvo[]>([]);
+  const [buquesRecebidos, setBuquesRecebidos] = useState<PresenteBuque[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [menu, setMenu] = useState<number | null>(null);
@@ -84,14 +108,16 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
 
   const carregar = useCallback(async () => {
     setErro("");
-    const [{ data: auth }, { data: ps, error: erroPerfis }, { data: flores, error: erroFlores }, { data: recebidos, error: erroPresentes }, { data: guardadasDb, error: erroGuardadas }] = await Promise.all([
+    const [{ data: auth }, { data: ps, error: erroPerfis }, { data: flores, error: erroFlores }, { data: recebidos, error: erroPresentes }, { data: guardadasDb, error: erroGuardadas }, { data: buquesDb, error: erroBuques }, { data: buquesPresentesDb, error: erroBuquesPresentes }] = await Promise.all([
       supabase.auth.getUser(),
       supabase.from("perfis").select("id, nome"),
       supabase.from("jardim_plantas").select("id, canteiro, plantador_id, flor, regas, ultima_rega, criada_em").is("colhida_em", null).order("canteiro"),
       supabase.from("jardim_presentes").select("id, flor, de_id, para_id, bilhete, criado_em, lido").eq("para_id", (await supabase.auth.getUser()).data.user?.id ?? "").order("criado_em", { ascending: false }),
       supabase.from("jardim_inventario").select("id, flor, criado_em").is("usada_em", null).order("criado_em", { ascending: false }),
+      supabase.from("jardim_buques").select("id, nome, itens, criado_em").eq("dono_id", (await supabase.auth.getUser()).data.user?.id ?? "").is("usado_em", null).order("criado_em", { ascending: false }),
+      supabase.from("jardim_presentes_buques").select("id, nome, itens, de_id, bilhete, criado_em, lido").eq("para_id", (await supabase.auth.getUser()).data.user?.id ?? "").order("criado_em", { ascending: false }),
     ]);
-    if (erroPerfis || erroFlores || erroPresentes || erroGuardadas) {
+    if (erroPerfis || erroFlores || erroPresentes || erroGuardadas || erroBuques || erroBuquesPresentes) {
       setErro("Não foi possível carregar o jardim. Confira se o script do jardim já foi executado no Supabase.");
       console.error(erroPerfis || erroFlores || erroPresentes || erroGuardadas);
     }
@@ -100,6 +126,8 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
     setPlantas((flores ?? []) as Planta[]);
     setPresentes((recebidos ?? []) as Presente[]);
     setGuardadas((guardadasDb ?? []) as Guardada[]);
+    setBuques((buquesDb ?? []) as BuqueSalvo[]);
+    setBuquesRecebidos((buquesPresentesDb ?? []) as PresenteBuque[]);
     setCarregando(false);
   }, []);
 
@@ -116,6 +144,8 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
       .on("postgres_changes", { event: "*", schema: "public", table: "jardim_plantas" }, () => { void carregar(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "jardim_presentes" }, () => { void carregar(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "jardim_inventario" }, () => { void carregar(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "jardim_buques" }, () => { void carregar(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "jardim_presentes_buques" }, () => { void carregar(); })
       .subscribe();
     return () => { void supabase.removeChannel(canal); };
   }, [carregar]);
@@ -163,7 +193,7 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
     setEnviando(false); setMenu(null);
     if (e) { setErro(e.message.includes("ja_regada") ? "Essa flor já recebeu água hoje. Volte amanhã!" : "Não foi possível regar a flor."); console.error(e); return; }
     await carregar();
-    if (data?.regas === 3) setErro("A flor abriu! Que linda. 🌸");
+    if (data?.regas === 3) setErro("A flor abriu! Que linda.");
   }
 
   async function retirar(p: Planta) {
@@ -190,7 +220,7 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
       return;
     }
     await carregar();
-    setErro("Flor guardada no inventário. 🎁");
+    setErro("Flor guardada no inventário.");
   }
 
   function abrirPresente(p: Planta) {
@@ -216,6 +246,50 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
     fecharModal(); await carregar();
   }
 
+  async function guardarBuque(nome: string, itens: ItemBuque[]) {
+    if (!itens.length) return;
+    setErro("");
+    setEnviando(true);
+    const { error: e } = await supabase.rpc("guardar_buque_jardim", {
+      p_nome: nome,
+      p_itens: itens,
+      p_item_ids: itens.map((i) => i.id),
+    });
+    setEnviando(false);
+    if (e) {
+      console.error(e);
+      setErro(e.message.includes("flores_insuficientes") ? "Algumas flores não estão mais disponíveis. Atualize o inventário." : "Não foi possível guardar o buquê. Confira se o SQL dos buquês foi executado.");
+      return;
+    }
+    setItensBuque([]);
+    setMontandoBuque(false);
+    await carregar();
+    setErro("Seu buquê foi guardado! As flores foram usadas na montagem.");
+  }
+
+  function abrirPresenteBuque(item: BuqueSalvo) {
+    setAbaInventario(false);
+    setDestinatario(perfis.find((x) => x.id !== minhaAuthId)?.id ?? "");
+    setBilhete("");
+    setModalBuquePresente(item);
+  }
+
+  const [modalBuquePresente, setModalBuquePresente] = useState<BuqueSalvo | null>(null);
+
+  async function presentearBuque() {
+    if (!modalBuquePresente || !destinatario) return;
+    setEnviando(true); setErro("");
+    const { error: e } = await supabase.rpc("presentear_buque_jardim", {
+      p_buque_id: modalBuquePresente.id,
+      p_para_id: destinatario,
+      p_bilhete: bilhete.trim() || null,
+    });
+    setEnviando(false);
+    if (e) { setErro("Não foi possível enviar o buquê. Ele pode já ter sido presenteado."); console.error(e); return; }
+    setModalBuquePresente(null); setDestinatario(""); setBilhete("");
+    await carregar();
+  }
+
   async function marcarPresenteLido(presente: Presente) {
     if (presente.lido) return;
     const { error: e } = await supabase.from("jardim_presentes").update({ lido: true }).eq("id", presente.id);
@@ -224,9 +298,9 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
 
   const topo = (
     <header className="jardim-topo">
-      <button className="jardim-inventario jardim-inventario--buque" onClick={() => setMontandoBuque(true)}>💐 buquê</button>
+      <button className="jardim-inventario jardim-inventario--buque" onClick={() => setMontandoBuque(true)}> buquê</button>
       <button className="jardim-inventario" onClick={() => setAbaInventario(true)}>
-        🎁 inventário{novos > 0 && <span>{novos}</span>}
+        inventário{novos > 0 && <span>{novos}</span>}
       </button>
     </header>
   );
@@ -265,18 +339,18 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
             <div className="jardim-menu-acoes">
               {plantaDoMenu.regas < 3 && (
                 <button className="jardim-acao" role="menuitem" disabled={enviando || !podeRegar(plantaDoMenu)} onClick={() => void regar(plantaDoMenu)}>
-                  {podeRegar(plantaDoMenu) ? "💧 regar" : "regada hoje"}
+                  {podeRegar(plantaDoMenu) ? " regar" : "regada hoje"}
                 </button>
               )}
               {plantaDoMenu.regas === 3 && plantaDoMenu.plantador_id === minhaAuthId && (
-                <button className="jardim-acao" role="menuitem" onClick={() => abrirPresente(plantaDoMenu)}>🎁 presentear</button>
+                <button className="jardim-acao" role="menuitem" onClick={() => abrirPresente(plantaDoMenu)}> presentear</button>
               )}
               {plantaDoMenu.regas === 3 && plantaDoMenu.plantador_id === minhaAuthId && (
-                <button className="jardim-acao" role="menuitem" disabled={enviando} onClick={() => void guardar(plantaDoMenu)}>🎒 guardar</button>
+                <button className="jardim-acao" role="menuitem" disabled={enviando} onClick={() => void guardar(plantaDoMenu)}> guardar</button>
               )}
               {plantaDoMenu.plantador_id === minhaAuthId && (confirmandoRetirar
                 ? <button className="jardim-acao jardim-acao--perigo" role="menuitem" disabled={enviando} onClick={() => void retirar(plantaDoMenu)}>tem certeza?</button>
-                : <button className="jardim-acao" role="menuitem" onClick={() => setConfirmandoRetirar(true)}>🌱 retirar</button>)}
+                : <button className="jardim-acao" role="menuitem" onClick={() => setConfirmandoRetirar(true)}> retirar</button>)}
             </div>
             {plantaDoMenu.regas === 3 && plantaDoMenu.plantador_id !== minhaAuthId && <em>só quem plantou pode presentear</em>}
           </div>
@@ -305,7 +379,7 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
               {modal.tipo !== "plantar" && <div className="jardim-presente-form">
                 <label>para quem?<select value={destinatario} onChange={(e) => setDestinatario(e.target.value)}>{perfis.filter((p) => p.id !== minhaAuthId).map((p) => <option key={p.id} value={p.id}>{nomeDe(p.id)}</option>)}</select></label>
                 <label>um bilhetinho (opcional)<textarea maxLength={140} value={bilhete} onChange={(e) => setBilhete(e.target.value)} placeholder="escreva com carinho..."/><small>{bilhete.length}/140</small></label>
-                <button className="jardim-primario" disabled={enviando || !destinatario} onClick={() => void presentear()}>colher e enviar 🎁</button>
+                <button className="jardim-primario" disabled={enviando || !destinatario} onClick={() => void presentear()}>colher e enviar</button>
                 <button className="jardim-secundario" onClick={fecharModal}>cancelar</button>
               </div>}
             </div>
@@ -313,9 +387,11 @@ export default function Jardim({ voltarParaSala }: JardimProps) {
         </div>
       )}
 
-      {montandoBuque && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setMontandoBuque(false); }}><section className="jardim-modal jardim-modal--buque" role="dialog" aria-modal="true" aria-labelledby="jardim-buque-titulo"><header><h2 id="jardim-buque-titulo">montar um buquê</h2><button className="jardim-fechar" onClick={() => setMontandoBuque(false)} aria-label="Fechar">×</button></header><div className="jardim-modal-corpo"><Buque colhidas={guardadas} itens={itensBuque} setItens={setItensBuque} nomeFlor={(id) => nomeFlor(id as FlorId)} fechar={() => setMontandoBuque(false)} /></div></section></div>}
+      {modalBuquePresente && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setModalBuquePresente(null); }}><section className="jardim-modal" role="dialog" aria-modal="true"><header><h2>presentear buquê</h2><button className="jardim-fechar" onClick={() => setModalBuquePresente(null)}>×</button></header><div className="jardim-modal-corpo"><p><strong>{modalBuquePresente.nome}</strong> · {modalBuquePresente.itens.length} flores</p><label className="jardim-presente-form">para quem?<select value={destinatario} onChange={(e) => setDestinatario(e.target.value)}>{perfis.filter((p) => p.id !== minhaAuthId).map((p) => <option key={p.id} value={p.id}>{nomeDe(p.id)}</option>)}</select></label><label className="jardim-presente-form">um bilhetinho (opcional)<textarea maxLength={140} value={bilhete} onChange={(e) => setBilhete(e.target.value)} placeholder="escreva com carinho..."/></label><button className="jardim-primario" disabled={enviando || !destinatario} onClick={() => void presentearBuque()}>enviar buquê</button></div></section></div>}
 
-      {abaInventario && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setAbaInventario(false); }}><section className="jardim-modal jardim-modal--presentes" role="dialog" aria-modal="true" aria-labelledby="jardim-inventario-titulo"><header><h2 id="jardim-inventario-titulo">inventário</h2><button className="jardim-fechar" onClick={() => setAbaInventario(false)} aria-label="Fechar">×</button></header><div className="jardim-modal-corpo">{guardadas.length > 0 && <><h3 className="jardim-inv-titulo">guardadas</h3>{guardadas.map((g) => <article className="jardim-presente jardim-presente--guardada" key={g.id}><img src={caminhoSprite(g.flor, 3)} alt=""/><div><strong>{nomeFlor(g.flor)}</strong><small>{new Date(g.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small><button className="jardim-acao" onClick={() => abrirPresenteGuardada(g)}>🎁 presentear</button></div></article>)}</>}{presentes.length > 0 && <h3 className="jardim-inv-titulo">recebidas</h3>}{guardadas.length === 0 && presentes.length === 0 ? <p>ainda não tem flores por aqui. ♡</p> : presentes.map((p) => <article className={`jardim-presente ${p.lido ? "" : "jardim-presente--novo"}`} key={p.id} onClick={() => void marcarPresenteLido(p)}><img src={caminhoSprite(p.flor, 3)} alt=""/><div><strong>{nomeFlor(p.flor)} de {nomeDe(p.de_id)}</strong>{!p.lido && <span className="jardim-novo">● novo</span>}<small>{new Date(p.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small>{p.bilhete && <blockquote>{p.bilhete}</blockquote>}</div></article>)}</div></section></div>}
+      {montandoBuque && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setMontandoBuque(false); }}><section className="jardim-modal jardim-modal--buque" role="dialog" aria-modal="true" aria-labelledby="jardim-buque-titulo"><header><h2 id="jardim-buque-titulo">montar um buquê</h2><button className="jardim-fechar" onClick={() => setMontandoBuque(false)} aria-label="Fechar">×</button></header><div className="jardim-modal-corpo"><Buque colhidas={guardadas} itens={itensBuque} setItens={setItensBuque} nomeFlor={(id) => nomeFlor(id as FlorId)} fechar={() => setMontandoBuque(false)} salvar={guardarBuque} /></div></section></div>}
+
+      {abaInventario && <div className="jardim-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) setAbaInventario(false); }}><section className="jardim-modal jardim-modal--presentes" role="dialog" aria-modal="true" aria-labelledby="jardim-inventario-titulo"><header><h2 id="jardim-inventario-titulo">inventário</h2><button className="jardim-fechar" onClick={() => setAbaInventario(false)} aria-label="Fechar">×</button></header><div className="jardim-modal-corpo">{guardadas.length > 0 && <><h3 className="jardim-inv-titulo">guardadas</h3>{guardadas.map((g) => <article className="jardim-presente jardim-presente--guardada" key={g.id}><img src={caminhoSprite(g.flor, 3)} alt=""/><div><strong>{nomeFlor(g.flor)}</strong><small>{new Date(g.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small><button className="jardim-acao" onClick={() => abrirPresenteGuardada(g)}> presentear</button></div></article>)}</>}{buques.length > 0 && <section className="colecao-buques"><div className="colecao-buques-cabecalho"><div><span className="colecao-kicker">FEITOS COM CARINHO</span><h3 className="jardim-inv-titulo">minha coleção</h3></div><span className="colecao-contagem">{buques.length} {buques.length === 1 ? "arranjo" : "arranjos"}</span></div><div className="colecao-buques-grade">{buques.map((b, indice) => <article className="colecao-buque-card" key={b.id}><div className="colecao-buque-arte"><span className="colecao-buque-numero">{String(indice + 1).padStart(2, "0")}</span><div className="jardim-buque-mini">{b.itens.slice(0, 7).map((i, n) => <img key={`${i.id}-${n}`} src={caminhoSprite(i.flor as FlorId, 3)} alt=""/> )}</div><span className="colecao-buque-qtd">{b.itens.length} flores</span></div><div className="colecao-buque-info"><strong>{b.nome}</strong><small>{new Date(b.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })}</small><button className="colecao-buque-presente" onClick={() => abrirPresenteBuque(b)}>presentear <span>↗</span></button></div></article>)}</div></section>}{(presentes.length > 0 || buquesRecebidos.length > 0) && <h3 className="jardim-inv-titulo">recebidas</h3>}{guardadas.length === 0 && buques.length === 0 && presentes.length === 0 && buquesRecebidos.length === 0 ? <p>ainda não tem flores por aqui. ♡</p> : presentes.map((p) => <article className={`jardim-presente ${p.lido ? "" : "jardim-presente--novo"}`} key={p.id} onClick={() => void marcarPresenteLido(p)}><img src={caminhoSprite(p.flor, 3)} alt=""/><div><strong>{nomeFlor(p.flor)} de {nomeDe(p.de_id)}</strong>{!p.lido && <span className="jardim-novo">● novo</span>}<small>{new Date(p.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small>{p.bilhete && <blockquote>{p.bilhete}</blockquote>}</div></article>)}{buquesRecebidos.map((b) => <article className={`jardim-presente jardim-presente--buque ${b.lido ? "" : "jardim-presente--novo"}`} key={b.id}><div className="jardim-buque-mini">{b.itens.slice(0, 4).map((i, n) => <img key={`${i.id}-${n}`} src={caminhoSprite(i.flor as FlorId, 3)} alt=""/> )}</div><div><strong>{b.nome} de {nomeDe(b.de_id)}</strong>{!b.lido && <span className="jardim-novo">● novo</span>}<small>{b.itens.length} flores · {new Date(b.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}</small>{b.bilhete && <blockquote>{b.bilhete}</blockquote>}</div></article>)}</div></section></div>}
     </main>
   );
 }

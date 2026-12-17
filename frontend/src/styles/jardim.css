@@ -510,3 +510,312 @@
 @media (max-width: 700px) {
   .jardim-topo { gap: 6px; }
 }
+
+/* Montagem e inventário de buquês */
+.buque-finalizar {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #f8e8c9;
+  border: 1px solid #d7bd91;
+  border-radius: 8px;
+}
+.buque-finalizar label { color: #493c56; font-weight: 700; }
+.buque-finalizar input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #b99b70;
+  border-radius: 5px;
+  padding: 10px 12px;
+  background: #fffdf7;
+  color: #302b3b;
+  font: inherit;
+}
+.buque-finalizar small { color: #766b70; line-height: 1.4; }
+.jardim-presente--buque { grid-template-columns: 64px 1fr; }
+.jardim-buque-mini {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  background: linear-gradient(145deg, #f7dce0, #f5edcf);
+  border: 1px solid #dfc4a6;
+  border-radius: 7px;
+  font-size: 34px;
+}
+.jardim-presente--buque > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.jardim-presente--buque .jardim-acao { margin-left: 0; }
+
+.jardim-buque-mini { display: flex; align-items: center; justify-content: center; gap: 0; overflow: hidden; }
+.jardim-buque-mini img { width: 34px; height: 48px; object-fit: contain; image-rendering: pixelated; background: transparent; border: 0; margin-left: -7px; }
+.jardim-buque-mini img:first-child { margin-left: 0; }
+
+
+/* Direção visual floral: oficina em papel creme e coleção botânica. */
+.jardim-modal--buque {
+  width: min(920px, 96vw);
+  max-height: 94dvh;
+  background: #f7e8ce;
+  border: 1px solid #8b5140;
+  outline: 0;
+  border-radius: 18px;
+  box-shadow: 0 24px 70px #071c18a8, 0 0 0 7px #f7e8ce35;
+  color: #593d35;
+}
+.jardim-modal--buque > header {
+  padding: 17px 22px;
+  background:
+    radial-gradient(ellipse at 12% 0%, #ffffff22, transparent 42%),
+    linear-gradient(120deg, #174c3d, #23634c 58%, #174638);
+  color: #fff5df;
+  border: 0;
+}
+.jardim-modal--buque > header h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 500;
+  letter-spacing: .02em;
+}
+.jardim-modal--buque .jardim-fechar {
+  border: 1px solid #ffffff66;
+  border-radius: 50%;
+  background: #ffffff18;
+  color: #fff8e8;
+  width: 36px;
+  height: 36px;
+}
+.jardim-modal--buque .jardim-modal-corpo {
+  padding: clamp(12px, 2.5vw, 26px);
+  background:
+    radial-gradient(ellipse at 95% 5%, #d9b88755, transparent 34%),
+    repeating-linear-gradient(0deg, transparent 0 31px, #b9d7d044 32px 33px),
+    repeating-linear-gradient(90deg, transparent 0 31px, #b9d7d044 32px 33px),
+    #f8edda;
+}
+.jardim-modal--buque .buque {
+  display: grid;
+  gap: 13px;
+}
+.jardim-modal--buque .buque-mesa {
+  border: 1px solid #9b6952;
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 50% 38%, #fffdf2 0%, #f8e9ce 74%),
+    #f9edda;
+  box-shadow: 0 5px 0 #d9b994, 0 10px 22px #76513b20;
+}
+.jardim-modal--buque .buque-vazio {
+  color: #98776a;
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+.jardim-modal--buque .jardim-inv-titulo {
+  margin: 2px 0 0;
+  color: #285644;
+  font-family: Georgia, serif;
+  font-size: 19px;
+  font-weight: 500;
+}
+.jardim-modal--buque .buque-bandeja {
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 9px;
+  max-height: 190px;
+  padding: 3px 2px 8px;
+}
+.jardim-modal--buque .buque-opcao {
+  min-height: 88px;
+  padding: 7px 5px;
+  border: 1px solid #c6a98c;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #684b40;
+  font-size: 11px;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.jardim-modal--buque .buque-opcao:hover { transform: translateY(-2px); box-shadow: 0 4px 10px #684b4020; }
+.jardim-modal--buque .buque-opcao--ativa {
+  border-color: #2f7358;
+  background: #e1eee0;
+  color: #24533f;
+  box-shadow: inset 0 0 0 1px #2f7358;
+}
+.jardim-modal--buque .buque-finalizar {
+  margin-top: 0;
+  padding: 14px 16px;
+  border: 1px solid #d8bd9d;
+  border-radius: 12px;
+  background: #f4e2c5;
+}
+.jardim-modal--buque .buque-finalizar label { color: #315b49; }
+.jardim-modal--buque .buque-finalizar input {
+  border: 1px solid #c9a987;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #563f36;
+}
+.jardim-modal--buque .buque-acoes { gap: 9px; }
+.jardim-modal--buque .buque-acoes button {
+  border-radius: 9px;
+  box-shadow: 0 3px 0 #b58c70;
+  border: 1px solid #9f765d;
+  padding: 10px 15px;
+}
+.jardim-modal--buque .buque-acoes .jardim-primario {
+  background: #28664e;
+  color: #fff8e9;
+  border-color: #1c503d;
+  box-shadow: 0 3px 0 #17412f;
+}
+.jardim-modal--buque .buque-acoes button:disabled { opacity: .45; cursor: not-allowed; }
+
+.colecao-buques {
+  margin: 18px 0 8px;
+  padding: 18px;
+  border: 1px solid #6f9b8170;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 10% 0%, #ffffff18, transparent 38%),
+    linear-gradient(145deg, #174b3c, #1d5a45 58%, #174638);
+  color: #f8efd9;
+  box-shadow: inset 0 1px #ffffff22, 0 8px 22px #123b2c22;
+}
+.colecao-buques-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.colecao-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: #c7d9c4;
+  font: 10px/1.3 Arial, sans-serif;
+  letter-spacing: .18em;
+}
+.colecao-buques .jardim-inv-titulo {
+  margin: 0;
+  color: #fff5df;
+  font: 500 24px/1.1 Georgia, serif;
+}
+.colecao-contagem {
+  padding: 5px 10px;
+  border: 1px solid #ffffff55;
+  border-radius: 20px;
+  color: #e7e5ce;
+  font: 11px Arial, sans-serif;
+}
+.colecao-buques-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.colecao-buque-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #d6e2ce80;
+  border-radius: 13px;
+  background: #ffffff0d;
+  box-shadow: inset 0 1px #ffffff22;
+}
+.colecao-buque-arte {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 150px;
+  padding: 12px 8px 8px;
+  background:
+    radial-gradient(ellipse at 50% 45%, #d5e4cb22, transparent 65%),
+    linear-gradient(145deg, #ffffff0d, #071f1720);
+}
+.colecao-buque-numero {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  color: #e2e9d5a8;
+  font: 12px Georgia, serif;
+}
+.colecao-buque-card .jardim-buque-mini {
+  width: 100%;
+  min-height: 112px;
+  background: transparent;
+  border: 0;
+  gap: 0;
+}
+.colecao-buque-card .jardim-buque-mini img {
+  width: clamp(26px, 4vw, 43px);
+  height: 102px;
+  margin-left: -12px;
+  filter: drop-shadow(0 3px 2px #071d1740);
+}
+.colecao-buque-card .jardim-buque-mini img:first-child { margin-left: 0; }
+.colecao-buque-qtd {
+  color: #d8e4d0;
+  font: 10px Arial, sans-serif;
+}
+.colecao-buque-info {
+  display: grid;
+  gap: 5px;
+  padding: 11px 12px 12px;
+  border-top: 1px solid #ffffff24;
+}
+.colecao-buque-info strong {
+  overflow-wrap: anywhere;
+  color: #fff5e2;
+  font: 500 15px/1.2 Georgia, serif;
+}
+.colecao-buque-info small { color: #c5d6c4; font: 10px Arial, sans-serif; }
+.colecao-buque-presente {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 5px;
+  padding: 7px 9px;
+  border: 1px solid #d8e5cf80;
+  border-radius: 7px;
+  background: #e9edda;
+  color: #24523e;
+  font: 600 11px Arial, sans-serif;
+  cursor: pointer;
+}
+.colecao-buque-presente:hover { background: #fff5df; }
+@media (max-width: 560px) {
+  .jardim-modal--buque { width: 96vw; max-height: 96dvh; border-radius: 13px; }
+  .jardim-modal--buque .jardim-modal-corpo { padding: 11px; }
+  .colecao-buques { padding: 13px; }
+  .colecao-buques-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .colecao-buque-arte { min-height: 125px; }
+  .colecao-buque-card .jardim-buque-mini { min-height: 94px; }
+  .colecao-buque-card .jardim-buque-mini img { height: 84px; }
+}
+
+/* buquê: mesa quadrada ao lado do painel (em telas largas) */
+.buque-lado-painel { display: grid; gap: 13px; min-width: 0; align-content: start; }
+.buque-lado-mesa { min-width: 0; }
+.jardim-modal--buque .buque-mesa { max-width: 560px; margin: 0 auto; }
+@media (min-width: 780px) {
+  .jardim-modal--buque .buque { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; column-gap: 22px; }
+}
+.buque-flor img { filter: drop-shadow(0 1px 0 #0000001f); }
+
+/* papel, hastes e laço são desenhados em pixels e esticados sem suavizar */
+.buque-camada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  user-select: none;
+}
+
+.buque-cores { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+.buque-cores legend { float: left; padding: 0; margin-right: 6px; color: #315b49; font-weight: 700; }
+.buque-cor { width: 28px; height: 28px; border: 2px solid; border-radius: 4px; cursor: pointer; padding: 0; }
+.buque-cor:hover, .buque-cor:focus-visible { transform: translateY(-2px); outline: 2px solid #28664e; outline-offset: 2px; }
+.buque-cor--ativa { box-shadow: 0 0 0 2px #f8edda, 0 0 0 4px #28664e; }
